@@ -1,0 +1,32 @@
+[
+  {
+    "id": "q1",
+    "prompt": "What is the SI unit of electric current?",
+    "options": ["Volt", "Ohm", "Ampere", "Watt"],
+    "correctIndex": 2
+  },
+  {
+    "id": "q2",
+    "prompt": "Which data structure follows the Last-In, First-Out (LIFO) principle?",
+    "options": ["Queue", "Stack", "Linked List", "Hash Table"],
+    "correctIndex": 1
+  },
+  {
+    "id": "q3",
+    "prompt": "If f(x) = 2x + 7, what is f(5)?",
+    "options": ["12", "15", "17", "19"],
+    "correctIndex": 2
+  },
+  {
+    "id": "q4",
+    "prompt": "What is the chemical symbol for Sodium?",
+    "options": ["So", "Sd", "Na", "Sn"],
+    "correctIndex": 2
+  },
+  {
+    "id": "q5",
+    "prompt": "What is the time complexity of binary search on a sorted array of n elements?",
+    "options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"],
+    "correctIndex": 1
+  }
+]

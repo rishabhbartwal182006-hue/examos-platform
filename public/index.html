@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exam Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="toast-container"></div>
+
+  <div id="fullscreen-lock-modal" class="modal-backdrop hidden">
+    <div class="card" style="max-width: 420px; text-align: center;">
+      <h2 style="margin-top: 0; color: var(--danger);">Fullscreen Required</h2>
+      <p style="color: var(--muted); line-height: 1.5; font-size: 14px;">
+        Exiting fullscreen has been logged. Return to fullscreen to continue your exam.
+      </p>
+      <button id="reenter-fullscreen-btn" class="btn btn-danger" style="width: 100%; margin-top: 12px;">
+        Return to Fullscreen
+      </button>
+    </div>
+  </div>
+
+  <div id="app">
+    <!-- View 1: Minimal Pre-Flight & Login -->
+    <section id="view-setup" class="container">
+      <div class="topbar-minimal">
+        <div class="brand-mark">
+          <div class="brand-icon">E</div>
+          <div>
+            <div style="font-weight: 800; font-size: 17px; letter-spacing: -0.02em;">ExamOS</div>
+            <div style="font-size: 12px; color: var(--muted);">Locked MCQ Assessment</div>
+          </div>
+        </div>
+        <a href="/admin.html" class="btn btn-secondary">Teacher Console</a>
+      </div>
+
+      <div class="grid-2">
+        <div class="card card-blue">
+          <h2 style="margin: 0 0 18px; font-size: 18px; font-weight: 700;">Student Check-In</h2>
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div>
+              <label class="label" for="exam-code">Exam Code</label>
+              <input id="exam-code" class="input" placeholder="Enter exam code" />
+            </div>
+            <div>
+              <label class="label" for="student-id">Student ID</label>
+              <input id="student-id" class="input" placeholder="Enter student ID" />
+            </div>
+            <div>
+              <label class="label" for="student-name">Full Name</label>
+              <input id="student-name" class="input" placeholder="Enter your name" />
+            </div>
+
+            <div id="exam-info-box" style="background: rgba(255,255,255,0.75); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: var(--muted);">
+              Loading exam details...
+            </div>
+
+            <button id="start-exam-btn" class="btn" disabled style="margin-top: 4px;">
+              Start Locked Exam
+            </button>
+            <p id="setup-error" style="color: var(--danger); font-size: 13px; margin: 0;"></p>
+          </div>
+        </div>
+
+        <div class="card card-warm">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h2 style="margin: 0; font-size: 18px; font-weight: 700;">Face Calibration</h2>
+            <span id="setup-face-badge" class="badge badge-warn">Camera Off</span>
+          </div>
+          <div class="cam-wrapper">
+            <video id="setup-video" autoplay muted playsinline></video>
+            <canvas id="setup-canvas"></canvas>
+          </div>
+          <button id="enable-cam-btn" class="btn btn-amber" style="width: 100%; margin-top: 16px;">
+            Enable Camera
+          </button>
+          <p style="color: var(--muted); font-size: 12.5px; margin: 12px 0 0; line-height: 1.5;">
+            Tracks 3D head pose &amp; eye gaze locally. Fullscreen lock, tab-switch guard, and copy/extension blocking activate on start.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 2: Minimal Active Exam Runner -->
+    <section id="view-exam" class="hidden no-select">
+      <header class="exam-topbar">
+        <div>
+          <strong id="runner-title" style="font-size: 16px;">Exam</strong>
+          <div id="runner-student" style="font-size: 12px; color: var(--muted);"></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <span id="strike-badge" class="badge badge-ok">Strikes: 0 / 3</span>
+          <span id="timer-badge" class="badge" style="font-size: 14px; font-variant-numeric: tabular-nums;">20:00</span>
+          <button id="submit-exam-btn" class="btn btn-success">Submit</button>
+        </div>
+      </header>
+
+      <div class="exam-layout">
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <span id="q-counter" class="badge">Question 1 of 5</span>
+            <button id="flag-btn" class="btn btn-secondary" style="padding: 7px 14px; font-size: 12px;">
+              Mark for Review
+            </button>
+          </div>
+
+          <h2 id="q-prompt" style="font-size: 19px; line-height: 1.55; margin: 0 0 22px; font-weight: 700;"></h2>
+
+          <div id="q-options" style="display: flex; flex-direction: column; gap: 10px;"></div>
+
+          <div style="display: flex; justify-content: space-between; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--border);">
+            <button id="prev-q-btn" class="btn btn-secondary">Previous</button>
+            <button id="next-q-btn" class="btn">Next Question</button>
+          </div>
+        </div>
+
+        <aside style="display: flex; flex-direction: column; gap: 18px;">
+          <div class="card" style="padding: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <strong style="font-size: 13px;">Proctor Cam</strong>
+              <span id="exam-face-badge" class="badge badge-ok">Verified</span>
+            </div>
+            <div class="cam-wrapper">
+              <video id="exam-video" autoplay muted playsinline></video>
+              <canvas id="exam-canvas"></canvas>
+            </div>
+          </div>
+
+          <div class="card" style="padding: 16px;">
+            <strong style="display: block; font-size: 13px; margin-bottom: 12px;">Questions</strong>
+            <div id="question-palette" class="palette-grid"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- View 3: Exam Completed -->
+    <section id="view-result" class="container hidden">
+      <div class="card card-blue" style="max-width: 480px; margin: 56px auto; text-align: center;">
+        <h1 id="result-heading" style="margin-top: 0; font-size: 22px;">Exam Submitted</h1>
+        <p id="result-sub" style="color: var(--muted); font-size: 14px;"></p>
+        <div style="margin: 22px 0; padding: 20px; background: #ffffff; border-radius: 14px; border: 1px solid var(--border);">
+          <div style="font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase;">Final Score</div>
+          <div id="result-score" style="font-size: 40px; font-weight: 800; margin: 6px 0; color: var(--primary);"></div>
+          <div id="result-strikes" style="font-size: 13px; color: var(--muted);"></div>
+        </div>
+        <button onclick="window.location.reload()" class="btn btn-secondary">Back to Portal</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="/js/student.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: examos-platform
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TEACHER_PIN
+        value: "0102"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: examos-db
+          property: connectionString
+
+databases:
+  - name: examos-db
+    plan: free

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teacher Console — ExamOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="topbar-minimal">
+      <div class="brand-mark">
+        <div class="brand-icon">E</div>
+        <div>
+          <div style="font-weight: 800; font-size: 17px; letter-spacing: -0.02em;">ExamOS Console</div>
+          <div style="font-size: 12px; color: var(--muted);">Exams, Proctoring Logs &amp; SEB Config</div>
+        </div>
+      </div>
+      <a href="/" class="btn btn-secondary">Student Portal</a>
+    </div>
+
+    <!-- Login Card -->
+    <div id="admin-login-card" class="card card-blue" style="max-width: 380px; margin: 60px auto;">
+      <h2 style="margin-top: 0; font-size: 18px;">Teacher Sign In</h2>
+      <label class="label" for="teacher-pin">Teacher PIN</label>
+      <input id="teacher-pin" type="password" class="input" placeholder="Enter PIN" />
+      <button id="login-btn" class="btn" style="width: 100%; margin-top: 14px;">Sign In</button>
+      <p id="login-error" style="color: var(--danger); font-size: 13px; margin: 10px 0 0;"></p>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="admin-main" class="hidden" style="display: flex; flex-direction: column; gap: 22px;">
+      <div class="card card-blue">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 240px;">
+            <label class="label" for="exam-select" style="margin: 0; white-space: nowrap;">Exam:</label>
+            <select id="exam-select" class="select"></select>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button id="refresh-btn" class="btn btn-secondary">Refresh</button>
+            <button id="download-seb-btn" class="btn btn-amber">.seb Config</button>
+            <button id="export-csv-btn" class="btn btn-success">Export CSV</button>
+            <button id="new-exam-btn" class="btn">+ New Exam</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Results & Proctoring Table -->
+      <div class="card">
+        <h2 style="margin-top: 0; font-size: 17px;">Submissions &amp; Strikes</h2>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Student ID</th>
+                <th>Name</th>
+                <th>Status</th>
+                <th>Score</th>
+                <th>Strikes</th>
+                <th>Started</th>
+                <th>Log</th>
+              </tr>
+            </thead>
+            <tbody id="sessions-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Violation Log Viewer -->
+      <div id="violations-card" class="card card-warm hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <h2 id="violations-title" style="margin: 0; font-size: 17px;">Proctoring Log</h2>
+          <button id="close-violations-btn" class="btn btn-secondary" style="padding: 6px 12px;">Close</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Time (UTC)</th>
+              <th>Type</th>
+              <th>Severity</th>
+              <th>Detail</th>
+            </tr>
+          </thead>
+          <tbody id="violations-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Exam Builder / Editor -->
+      <div class="card">
+        <h2 id="editor-heading" style="margin-top: 0; font-size: 17px;">Exam Settings &amp; Questions</h2>
+        <div class="grid-2" style="margin-bottom: 14px;">
+          <div>
+            <label class="label">Exam Title</label>
+            <input id="edit-title" class="input" />
+          </div>
+          <div>
+            <label class="label">Exam Code</label>
+            <input id="edit-code" class="input" />
+          </div>
+          <div>
+            <label class="label">Duration (Minutes)</label>
+            <input id="edit-duration" type="number" min="1" class="input" />
+          </div>
+          <div>
+            <label class="label">Max Strikes (Auto-Submit)</label>
+            <input id="edit-strikes" type="number" min="1" max="20" class="input" />
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; font-size: 14px;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input id="edit-shuffle-q" type="checkbox" /> Shuffle Questions
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input id="edit-shuffle-o" type="checkbox" /> Shuffle Options
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input id="edit-require-seb" type="checkbox" /> Require Safe Exam Browser (SEB)
+          </label>
+        </div>
+
+        <label class="label">MCQ Questions (JSON)</label>
+        <textarea id="edit-questions" class="textarea" rows="11" style="font-family: monospace; font-size: 13px;"></textarea>
+
+        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 14px; align-items: center;">
+          <span id="save-status" style="font-size: 13px; color: var(--success);"></span>
+          <button id="save-exam-btn" class="btn">Save Exam</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>
