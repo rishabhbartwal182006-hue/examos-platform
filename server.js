@@ -21,10 +21,16 @@ app.use((_req, res, next) => {
   next();
 });
 
-// Serve local MediaPipe Tasks Vision bundle & WASM files
+// Serve local MediaPipe Tasks Vision & jsPDF bundles
 app.use(
   '/vendor/mediapipe',
   express.static(path.join(__dirname, 'node_modules', '@mediapipe', 'tasks-vision'), {
+    maxAge: '7d'
+  })
+);
+app.use(
+  '/vendor/jspdf',
+  express.static(path.join(__dirname, 'node_modules', 'jspdf', 'dist'), {
     maxAge: '7d'
   })
 );
@@ -408,6 +414,67 @@ app.get('/api/admin/sessions/:id/violations', requireTeacher, async (req, res) =
     [req.params.id]
   );
   res.json(violations);
+});
+
+app.get('/api/admin/sessions/:id/report', requireTeacher, async (req, res) => {
+  const session = await db.get('SELECT * FROM sessions WHERE id = ?', [req.params.id]);
+  if (!session) return res.status(404).json({ error: 'Session not found' });
+
+  const exam = await db.get('SELECT * FROM exams WHERE id = ?', [session.exam_id]);
+  if (!exam) return res.status(404).json({ error: 'Exam not found' });
+
+  const rawQuestions = JSON.parse(exam.questions_json);
+  const questionOrder = JSON.parse(session.question_order_json);
+  const answers = JSON.parse(session.answers_json || '{}');
+  const orderById = new Map(questionOrder.map((o) => [o.id, o.optionOrder]));
+
+  const breakdown = rawQuestions.map((q, idx) => {
+    const displayedIdx = answers[q.id];
+    const optOrder = orderById.get(q.id);
+    const originalSelectedIdx =
+      typeof displayedIdx === 'number' && optOrder ? optOrder[displayedIdx] : null;
+    const selectedOptionText =
+      originalSelectedIdx !== null && q.options[originalSelectedIdx] !== undefined
+        ? q.options[originalSelectedIdx]
+        : null;
+    const correctOptionText = q.options[q.correctIndex] ?? '';
+    const isCorrect = originalSelectedIdx === q.correctIndex;
+
+    return {
+      number: idx + 1,
+      id: q.id,
+      prompt: q.prompt,
+      selectedOptionText,
+      correctOptionText,
+      isCorrect
+    };
+  });
+
+  const violations = await db.query(
+    'SELECT type, severity, detail, timestamp FROM violations WHERE session_id = ? ORDER BY id ASC',
+    [session.id]
+  );
+
+  res.json({
+    exam: {
+      title: exam.title,
+      code: exam.code,
+      maxStrikes: exam.max_strikes
+    },
+    session: {
+      id: session.id,
+      studentId: session.student_id,
+      studentName: session.student_name,
+      status: session.status,
+      score: session.score,
+      total: session.total,
+      strikeCount: session.strike_count,
+      startedAt: session.started_at,
+      submittedAt: session.submitted_at
+    },
+    breakdown,
+    violations
+  });
 });
 
 app.get('/api/admin/exams/:id/export.csv', requireTeacher, async (req, res) => {

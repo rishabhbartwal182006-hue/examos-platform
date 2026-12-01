@@ -170,11 +170,148 @@ async function loadSessions() {
       <td>${s.score !== null ? `<strong>${s.score} / ${s.total}</strong>` : 'In progress'}</td>
       <td>${strikeBadge}</td>
       <td style="color:var(--muted);font-size:12px;">${s.started_at}</td>
-      <td><button class="btn btn-secondary view-log-btn" style="padding:5px 10px;font-size:12px;">View Log</button></td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-secondary view-log-btn" style="padding:5px 10px;font-size:12px;">View Log</button>
+          <button class="btn download-pdf-btn" style="padding:5px 10px;font-size:12px;">Download PDF</button>
+        </div>
+      </td>
     `;
     tr.querySelector('.view-log-btn').addEventListener('click', () => loadViolations(s));
+    tr.querySelector('.download-pdf-btn').addEventListener('click', () => downloadStudentPdf(s.id));
     tbody.appendChild(tr);
   });
+}
+
+async function downloadStudentPdf(sessionId) {
+  const report = await api(`/api/admin/sessions/${sessionId}/report`);
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 40;
+  const maxW = pageW - margin * 2;
+  let y = 46;
+
+  const ensureSpace = (needed = 40) => {
+    if (y + needed > pageH - 44) {
+      doc.addPage();
+      y = 46;
+    }
+  };
+
+  // Header Banner
+  doc.setFillColor(37, 99, 235);
+  doc.roundedRect(margin, y - 18, maxW, 56, 8, 8, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.text('Student Assessment & Proctoring Report', margin + 16, y + 6);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.text(`${report.exam.title}  (${report.exam.code})`, margin + 16, y + 24);
+  y += 58;
+
+  // Student Summary Box
+  const s = report.session;
+  const pct = s.total > 0 && s.score !== null ? Math.round((s.score / s.total) * 100) : 0;
+  doc.setFillColor(244, 247, 251);
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(margin, y, maxW, 64, 6, 6, 'FD');
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text(`Student: ${s.studentName} (${s.studentId})`, margin + 14, y + 20);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.text(`Status: ${s.status}   |   Submitted: ${s.submittedAt || 'In Progress'}`, margin + 14, y + 38);
+  doc.text(`Proctoring Strikes: ${s.strikeCount} / ${report.exam.maxStrikes}`, margin + 14, y + 54);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(15);
+  doc.setTextColor(37, 99, 235);
+  const scoreText = s.score !== null ? `${s.score} / ${s.total} (${pct}%)` : 'Pending';
+  doc.text(scoreText, pageW - margin - 14, y + 36, { align: 'right' });
+  y += 84;
+
+  // Question Breakdown
+  doc.setTextColor(15, 23, 42);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.text('Question-by-Question Breakdown', margin, y);
+  y += 16;
+
+  for (const item of report.breakdown) {
+    const promptLines = doc.splitTextToSize(`Q${item.number}. ${item.prompt}`, maxW - 24);
+    const ansText = `Student Answer: ${item.selectedOptionText ?? 'Not Answered'}`;
+    const corrText = `Correct Answer: ${item.correctOptionText}`;
+    const ansLines = doc.splitTextToSize(ansText, maxW - 24);
+    const corrLines = doc.splitTextToSize(corrText, maxW - 24);
+    const boxH = (promptLines.length + ansLines.length + corrLines.length) * 13 + 24;
+
+    ensureSpace(boxH + 10);
+
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(item.isCorrect ? 134 : 252, item.isCorrect ? 239 : 165, item.isCorrect ? 172 : 165);
+    doc.roundedRect(margin, y, maxW, boxH, 5, 5, 'FD');
+
+    let cy = y + 16;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(15, 23, 42);
+    doc.text(promptLines, margin + 12, cy);
+    cy += promptLines.length * 13 + 2;
+
+    doc.setFont('helvetica', 'normal');
+    if (item.isCorrect) {
+      doc.setTextColor(22, 163, 74);
+    } else {
+      doc.setTextColor(220, 38, 38);
+    }
+    doc.text(ansLines, margin + 12, cy);
+    cy += ansLines.length * 13;
+
+    doc.setTextColor(71, 85, 105);
+    doc.text(corrLines, margin + 12, cy);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(item.isCorrect ? 22 : 220, item.isCorrect ? 163 : 38, item.isCorrect ? 74 : 38);
+    doc.text(item.isCorrect ? 'CORRECT' : (item.selectedOptionText ? 'INCORRECT' : 'UNANSWERED'), pageW - margin - 12, y + 16, { align: 'right' });
+
+    y += boxH + 10;
+  }
+
+  // Proctoring Log Section
+  ensureSpace(60);
+  y += 8;
+  doc.setTextColor(15, 23, 42);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.text('Proctoring & Integrity Log', margin, y);
+  y += 16;
+
+  if (report.violations.length === 0) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(22, 163, 74);
+    doc.text('Clean session — no proctoring warnings or tab switches recorded.', margin, y);
+  } else {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    for (const v of report.violations) {
+      const line = `[${v.timestamp}] (${v.severity.toUpperCase()}) ${v.type}: ${v.detail}`;
+      const wrapped = doc.splitTextToSize(line, maxW);
+      ensureSpace(wrapped.length * 12 + 6);
+      doc.setTextColor(v.severity === 'warning' ? 185 : 100, v.severity === 'warning' ? 28 : 116, v.severity === 'warning' ? 28 : 139);
+      doc.text(wrapped, margin, y);
+      y += wrapped.length * 12 + 4;
+    }
+  }
+
+  const safeName = `${s.studentId}_${s.studentName}_${report.exam.code}`.replace(/[^a-zA-Z0-9_-]+/g, '_');
+  doc.save(`${safeName}_Report.pdf`);
 }
 
 async function loadViolations(session) {
