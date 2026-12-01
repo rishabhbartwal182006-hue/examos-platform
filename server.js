@@ -334,24 +334,33 @@ app.post('/api/admin/exams', requireTeacher, async (req, res) => {
   }));
 
   if (id) {
-    await db.run(
-      `UPDATE exams
-       SET title = ?, code = ?, duration_minutes = ?, max_strikes = ?, require_seb = ?,
-           shuffle_questions = ?, shuffle_options = ?, questions_json = ?
-       WHERE id = ?`,
-      [
-        title,
-        normalizedCode,
-        Number(durationMinutes),
-        Number(maxStrikes),
-        toDbBool(requireSeb),
-        toDbBool(shuffleQuestions),
-        toDbBool(shuffleOptions),
-        JSON.stringify(normalizedQuestions),
-        Number(id)
-      ]
-    );
-    return res.json({ ok: true, id: Number(id) });
+    try {
+      await db.run(
+        `UPDATE exams
+         SET title = ?, code = ?, duration_minutes = ?, max_strikes = ?, require_seb = ?,
+             shuffle_questions = ?, shuffle_options = ?, questions_json = ?
+         WHERE id = ?`,
+        [
+          title,
+          normalizedCode,
+          Number(durationMinutes),
+          Number(maxStrikes),
+          toDbBool(requireSeb),
+          toDbBool(shuffleQuestions),
+          toDbBool(shuffleOptions),
+          JSON.stringify(normalizedQuestions),
+          Number(id)
+        ]
+      );
+      return res.json({ ok: true, id: Number(id) });
+    } catch (err) {
+      if (err.code === '23505' || /unique|duplicate key/i.test(err.message)) {
+        return res.status(409).json({
+          error: `Exam code "${normalizedCode}" already exists. Choose a different code.`
+        });
+      }
+      return res.status(400).json({ error: err.message });
+    }
   }
 
   try {
@@ -373,6 +382,11 @@ app.post('/api/admin/exams', requireTeacher, async (req, res) => {
     const newId = result.rows?.[0]?.id ?? result.lastInsertRowid;
     res.json({ ok: true, id: Number(newId) });
   } catch (err) {
+    if (err.code === '23505' || /unique|duplicate key/i.test(err.message)) {
+      return res.status(409).json({
+        error: `Exam code "${normalizedCode}" already exists. Select it from the Exam dropdown to edit it, or use a different code.`
+      });
+    }
     res.status(400).json({ error: err.message });
   }
 });

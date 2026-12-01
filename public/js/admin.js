@@ -113,6 +113,8 @@ $('new-exam-btn').addEventListener('click', () => {
 });
 
 $('save-exam-btn').addEventListener('click', async () => {
+  const btn = $('save-exam-btn');
+  btn.disabled = true;
   $('save-status').textContent = '';
   try {
     const questions = JSON.parse($('edit-questions').value);
@@ -131,6 +133,7 @@ $('save-exam-btn').addEventListener('click', async () => {
       method: 'POST',
       body: JSON.stringify(payload)
     });
+    state.creatingNew = false;
     state.activeExamId = res.id;
     $('save-status').style.color = '#4ade80';
     $('save-status').textContent = 'Saved successfully!';
@@ -138,6 +141,8 @@ $('save-exam-btn').addEventListener('click', async () => {
   } catch (err) {
     $('save-status').style.color = '#f87171';
     $('save-status').textContent = 'Error: ' + err.message;
+  } finally {
+    btn.disabled = false;
   }
 });
 
