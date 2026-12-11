@@ -260,6 +260,7 @@ async function downloadStudentPdf(sessionId) {
       .replace(/λ/g, 'lambda')
       .replace(/²/g, '^2')
       .replace(/³/g, '^3')
+      .replace(/ⁿ/g, '^n')
       .replace(/×/g, 'x')
       .replace(/÷/g, '/')
       .replace(/→/g, '->')

@@ -108,7 +108,7 @@
   },
   {
     "id": "b13",
-    "prompt": "A heat engine uses 400 J of heat and produces 100 J of useful work. What is its efficiency?",
+    "prompt": "A heat engine uses 400 J of heat and produces 100 J of useful work. Using Efficiency = (Useful Work ÷ Heat Input) × 100%, what is its efficiency?",
     "options": ["10%", "25%", "40%", "75%"],
     "correctIndex": 1
   },
@@ -125,7 +125,7 @@
   },
   {
     "id": "b15",
-    "prompt": "If you stand 3 meters in front of a flat mirror, how far behind the mirror does your reflection look?",
+    "prompt": "If you stand 3 meters in front of a flat mirror, using Image Distance = Object Distance, how far behind the mirror does your reflection look?",
     "options": ["1.5 meters", "3 meters", "6 meters", "0 meters"],
     "correctIndex": 1
   },
@@ -215,7 +215,7 @@
   },
   {
     "id": "b25",
-    "prompt": "A radioactive sample has a half-life of 5 minutes. If you start with 40 g, how much is left after 10 minutes (2 half-lives)?",
+    "prompt": "A radioactive sample has a half-life of 5 minutes. Using Remaining Mass = Starting Mass ÷ 2ⁿ (n = number of half-lives), if you start with 40 g, how much is left after 10 minutes (2 half-lives)?",
     "options": ["20 g", "10 g", "5 g", "0 g"],
     "correctIndex": 1
   },

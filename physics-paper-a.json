@@ -103,7 +103,7 @@
   },
   {
     "id": "a13",
-    "prompt": "A toy steam engine takes in 200 J of heat and does 50 J of useful work. What is its efficiency?",
+    "prompt": "A toy steam engine takes in 200 J of heat and does 50 J of useful work. Using Efficiency = (Useful Work ÷ Heat Input) × 100%, what is its efficiency?",
     "options": ["25%", "40%", "50%", "75%"],
     "correctIndex": 0
   },
@@ -120,7 +120,7 @@
   },
   {
     "id": "a15",
-    "prompt": "A flashlight beam hits a flat mirror at an angle of 30°. At what angle does it bounce off?",
+    "prompt": "A flashlight beam hits a flat mirror at an angle of 30°. Using Angle of Reflection = Angle of Incidence, at what angle does it bounce off?",
     "options": ["15°", "30°", "60°", "90°"],
     "correctIndex": 1
   },
