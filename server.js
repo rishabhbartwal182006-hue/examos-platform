@@ -667,11 +667,14 @@ wss.on('connection', async (ws, req) => {
       currentQuestion: 1,
       totalQuestions: session.total,
       answeredCount: 0,
+      questionPrompt: '',
+      questionOptions: [],
+      selectedIndex: null,
+      remainingSeconds: null,
       lastAction: 'Joined exam',
       scratchpad: '',
       faceStatus: 'Face verified',
       strikeCount: session.strike_count,
-      frame: null,
       online: true,
       updatedAt: new Date().toISOString()
     };
@@ -687,23 +690,21 @@ wss.on('connection', async (ws, req) => {
         if (msg.type === 'telemetry') {
           if (typeof msg.currentQuestion === 'number') current.currentQuestion = msg.currentQuestion;
           if (typeof msg.answeredCount === 'number') current.answeredCount = msg.answeredCount;
+          if (typeof msg.questionPrompt === 'string') current.questionPrompt = msg.questionPrompt.slice(0, 600);
+          if (Array.isArray(msg.questionOptions)) {
+            current.questionOptions = msg.questionOptions.slice(0, 6).map((o) => String(o).slice(0, 200));
+          }
+          if (msg.selectedIndex === null || typeof msg.selectedIndex === 'number') {
+            current.selectedIndex = msg.selectedIndex;
+          }
+          if (typeof msg.remainingSeconds === 'number') current.remainingSeconds = msg.remainingSeconds;
           if (typeof msg.lastAction === 'string') current.lastAction = msg.lastAction.slice(0, 120);
-          if (typeof msg.scratchpad === 'string') current.scratchpad = msg.scratchpad.slice(0, 600);
+          if (typeof msg.scratchpad === 'string') current.scratchpad = msg.scratchpad.slice(0, 1200);
           if (typeof msg.faceStatus === 'string') current.faceStatus = msg.faceStatus.slice(0, 60);
           if (typeof msg.strikeCount === 'number') current.strikeCount = msg.strikeCount;
           current.online = true;
           current.updatedAt = new Date().toISOString();
           broadcastToTeachers(current.examId, { type: 'student_update', student: current });
-        } else if (msg.type === 'frame' && typeof msg.image === 'string') {
-          current.frame = msg.image;
-          current.online = true;
-          current.updatedAt = new Date().toISOString();
-          broadcastToTeachers(current.examId, {
-            type: 'student_frame',
-            sessionId: current.sessionId,
-            image: msg.image,
-            updatedAt: current.updatedAt
-          });
         }
       } catch {
         // ignore malformed packet

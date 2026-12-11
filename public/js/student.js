@@ -248,7 +248,8 @@ function connectLiveSocket() {
 
   ws.onopen = () => {
     sendTelemetry('Exam active');
-    startFrameStream();
+    if (state.frameInterval) clearInterval(state.frameInterval);
+    state.frameInterval = setInterval(() => sendTelemetry(), 5000);
   };
 
   ws.onclose = () => {
@@ -264,33 +265,22 @@ function connectLiveSocket() {
 
 function sendTelemetry(lastAction) {
   if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+  const q = state.questions[state.currentIndex];
+  const selected = q && typeof state.answers[q.id] === 'number' ? state.answers[q.id] : null;
   const payload = {
     type: 'telemetry',
     currentQuestion: state.currentIndex + 1,
     answeredCount: Object.keys(state.answers).length,
+    questionPrompt: q ? q.prompt : '',
+    questionOptions: q ? q.options : [],
+    selectedIndex: selected,
+    remainingSeconds: state.remainingSeconds,
     scratchpad: $('scratchpad-input')?.value || '',
     faceStatus: state.lastFaceLabel,
     strikeCount: state.strikeCount
   };
   if (lastAction) payload.lastAction = lastAction;
   state.ws.send(JSON.stringify(payload));
-}
-
-function startFrameStream() {
-  if (state.frameInterval) clearInterval(state.frameInterval);
-  const snapCanvas = document.createElement('canvas');
-  snapCanvas.width = 280;
-  snapCanvas.height = 210;
-  const ctx = snapCanvas.getContext('2d');
-
-  state.frameInterval = setInterval(() => {
-    if (!state.ws || state.ws.readyState !== WebSocket.OPEN || state.submitting) return;
-    const vid = $('exam-video');
-    if (!vid || vid.readyState < 2) return;
-    ctx.drawImage(vid, 0, 0, snapCanvas.width, snapCanvas.height);
-    const image = snapCanvas.toDataURL('image/jpeg', 0.45);
-    state.ws.send(JSON.stringify({ type: 'frame', image }));
-  }, 1200);
 }
 
 $('reenter-fullscreen-btn').addEventListener('click', async () => {

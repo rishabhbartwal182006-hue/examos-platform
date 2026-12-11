@@ -387,16 +387,6 @@ function connectTeacherSocket() {
       } else if (msg.type === 'student_update' && msg.student) {
         state.liveStudents.set(msg.student.sessionId, msg.student);
         renderLiveGrid();
-      } else if (msg.type === 'student_frame') {
-        const entry = state.liveStudents.get(msg.sessionId);
-        if (entry) {
-          entry.frame = msg.image;
-          const img = document.getElementById(`live-img-${msg.sessionId}`);
-          if (img) {
-            img.src = msg.image;
-            img.classList.remove('hidden');
-          }
-        }
       }
     } catch {
       // ignore
@@ -431,26 +421,61 @@ function renderLiveGrid() {
       : '<span class="badge" style="font-size:11px;padding:2px 8px;">OFFLINE</span>';
 
     const strikeClass = s.strikeCount > 0 ? 'badge-danger' : 'badge-ok';
+    const timeText = typeof s.remainingSeconds === 'number'
+      ? `${String(Math.floor(s.remainingSeconds / 60)).padStart(2, '0')}:${String(s.remainingSeconds % 60).padStart(2, '0')}`
+      : '--:--';
+
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const optionsHtml = (s.questionOptions || [])
+      .map((opt, idx) => {
+        const isSelected = s.selectedIndex === idx;
+        return `
+          <div style="display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:8px;border:1px solid ${isSelected ? '#2563eb' : '#e2e8f0'};background:${isSelected ? '#eff6ff' : '#ffffff'};font-size:12px;">
+            <span style="width:20px;height:20px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;background:${isSelected ? '#2563eb' : '#f1f5f9'};color:${isSelected ? '#fff' : '#334155'};flex-shrink:0;">
+              ${letters[idx] || idx + 1}
+            </span>
+            <span style="color:#0f172a;${isSelected ? 'font-weight:600;' : ''}">${escapeHtml(opt)}</span>
+          </div>
+        `;
+      })
+      .join('');
 
     card.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div>
-          <strong style="font-size:14px;">${s.studentName}</strong>
-          <div style="font-size:11px;color:var(--muted);">${s.studentId}</div>
+          <strong style="font-size:14px;">${escapeHtml(s.studentName)}</strong>
+          <div style="font-size:11px;color:var(--muted);">${escapeHtml(s.studentId)} &bull; ${s.answeredCount}/${s.totalQuestions} answered</div>
         </div>
-        ${statusBadge}
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="badge" style="font-size:11px;padding:2px 8px;font-variant-numeric:tabular-nums;">${timeText}</span>
+          ${statusBadge}
+        </div>
       </div>
-      <div style="position:relative;width:100%;aspect-ratio:4/3;background:#0f172a;border-radius:10px;overflow:hidden;margin-bottom:10px;display:grid;place-items:center;color:#94a3b8;font-size:12px;">
-        <img id="live-img-${s.sessionId}" src="${s.frame || ''}" class="${s.frame ? '' : 'hidden'}" style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);" />
-        ${s.frame ? '' : '<span>Waiting for camera...</span>'}
+
+      <!-- Live Exam Screen Mirror -->
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span class="badge" style="font-size:11px;padding:2px 8px;background:#fff;">Question ${s.currentQuestion} of ${s.totalQuestions}</span>
+          <span style="font-size:11px;color:var(--primary-dark);font-weight:600;">${escapeHtml(s.lastAction || '')}</span>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:#0f172a;line-height:1.45;margin-bottom:8px;">
+          ${s.questionPrompt ? escapeHtml(s.questionPrompt) : '<span style="color:var(--muted);font-weight:400;">Waiting for student screen...</span>'}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          ${optionsHtml}
+        </div>
+        ${s.scratchpad ? `
+          <div style="margin-top:8px;padding:7px 9px;background:#fff;border:1px dashed #cbd5e1;border-radius:8px;">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:3px;">Rough Work</div>
+            <div style="font-size:11.5px;font-family:monospace;white-space:pre-wrap;max-height:70px;overflow:auto;">${escapeHtml(s.scratchpad)}</div>
+          </div>
+        ` : ''}
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;">
-        <span>On <strong>Q${s.currentQuestion} / ${s.totalQuestions}</strong> (${s.answeredCount} ans)</span>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;">
+        <span style="color:var(--muted);">Proctor: <strong>${escapeHtml(s.faceStatus || 'Active')}</strong></span>
         <span class="badge ${strikeClass}" style="font-size:11px;padding:2px 8px;">Strikes: ${s.strikeCount}</span>
       </div>
-      <div style="font-size:12px;color:var(--primary-dark);font-weight:600;margin-bottom:4px;">${s.lastAction || ''}</div>
-      <div style="font-size:11px;color:var(--muted);">Cam: ${s.faceStatus || 'Active'}</div>
-      ${s.scratchpad ? `<div style="margin-top:8px;padding:8px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;font-size:11.5px;font-family:monospace;white-space:pre-wrap;max-height:72px;overflow:auto;">${escapeHtml(s.scratchpad)}</div>` : ''}
     `;
     grid.appendChild(card);
   }
