@@ -4,7 +4,9 @@ const state = {
   pin: '',
   exams: [],
   activeExamId: null,
-  creatingNew: false
+  creatingNew: false,
+  liveStudents: new Map(),
+  ws: null
 };
 
 async function api(url, options = {}) {
@@ -39,6 +41,7 @@ $('login-btn').addEventListener('click', async () => {
     $('admin-login-card').classList.add('hidden');
     $('admin-main').classList.remove('hidden');
     await loadExams();
+    connectTeacherSocket();
   } catch (err) {
     $('login-error').textContent = err.message;
   }
@@ -88,6 +91,7 @@ function populateEditor(exam) {
   $('edit-shuffle-q').checked = exam.shuffleQuestions;
   $('edit-shuffle-o').checked = exam.shuffleOptions;
   $('edit-require-seb').checked = exam.requireSeb;
+  $('edit-allow-look-down').checked = exam.allowLookDown !== false;
   $('edit-questions').value = JSON.stringify(exam.questions, null, 2);
 }
 
@@ -95,6 +99,9 @@ $('exam-select').addEventListener('change', async () => {
   state.activeExamId = Number($('exam-select').value);
   populateEditor(state.exams.find((e) => e.id === state.activeExamId));
   $('violations-card').classList.add('hidden');
+  if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+    state.ws.send(JSON.stringify({ type: 'subscribe', examId: state.activeExamId }));
+  }
   await loadSessions();
 });
 
@@ -108,6 +115,7 @@ $('new-exam-btn').addEventListener('click', () => {
   $('edit-shuffle-q').checked = true;
   $('edit-shuffle-o').checked = true;
   $('edit-require-seb').checked = false;
+  $('edit-allow-look-down').checked = true;
   $('edit-questions').value = '[]';
   $('save-status').textContent = '';
 });
@@ -127,6 +135,7 @@ $('save-exam-btn').addEventListener('click', async () => {
       shuffleQuestions: $('edit-shuffle-q').checked,
       shuffleOptions: $('edit-shuffle-o').checked,
       requireSeb: $('edit-require-seb').checked,
+      allowLookDown: $('edit-allow-look-down').checked,
       questions
     };
     const res = await api('/api/admin/exams', {
@@ -353,3 +362,103 @@ $('download-seb-btn').addEventListener('click', () => {
   if (!state.activeExamId) return;
   window.open(`/api/admin/exams/${state.activeExamId}/config.seb?pin=${encodeURIComponent(state.pin)}`, '_blank');
 });
+
+function connectTeacherSocket() {
+  if (!state.pin) return;
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const examParam = state.activeExamId ? `&examId=${state.activeExamId}` : '';
+  const ws = new WebSocket(`${proto}//${location.host}/ws?role=teacher&pin=${encodeURIComponent(state.pin)}${examParam}`);
+  state.ws = ws;
+
+  ws.onopen = () => {
+    $('live-ws-badge').textContent = 'Live Connected';
+    $('live-ws-badge').className = 'badge badge-ok';
+  };
+
+  ws.onmessage = (event) => {
+    try {
+      const msg = JSON.parse(event.data);
+      if (msg.type === 'snapshot') {
+        state.liveStudents.clear();
+        for (const s of msg.students || []) {
+          state.liveStudents.set(s.sessionId, s);
+        }
+        renderLiveGrid();
+      } else if (msg.type === 'student_update' && msg.student) {
+        state.liveStudents.set(msg.student.sessionId, msg.student);
+        renderLiveGrid();
+      } else if (msg.type === 'student_frame') {
+        const entry = state.liveStudents.get(msg.sessionId);
+        if (entry) {
+          entry.frame = msg.image;
+          const img = document.getElementById(`live-img-${msg.sessionId}`);
+          if (img) {
+            img.src = msg.image;
+            img.classList.remove('hidden');
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  ws.onclose = () => {
+    $('live-ws-badge').textContent = 'Reconnecting...';
+    $('live-ws-badge').className = 'badge badge-warn';
+    setTimeout(connectTeacherSocket, 3000);
+  };
+}
+
+function renderLiveGrid() {
+  const grid = $('live-grid');
+  const students = Array.from(state.liveStudents.values());
+
+  if (students.length === 0) {
+    grid.innerHTML = '<div style="color: var(--muted); font-size: 13px;">No active students connected right now.</div>';
+    return;
+  }
+
+  grid.innerHTML = '';
+  for (const s of students) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.padding = '14px';
+    card.style.background = '#ffffff';
+
+    const statusBadge = s.online
+      ? '<span class="badge badge-ok" style="font-size:11px;padding:2px 8px;">LIVE</span>'
+      : '<span class="badge" style="font-size:11px;padding:2px 8px;">OFFLINE</span>';
+
+    const strikeClass = s.strikeCount > 0 ? 'badge-danger' : 'badge-ok';
+
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div>
+          <strong style="font-size:14px;">${s.studentName}</strong>
+          <div style="font-size:11px;color:var(--muted);">${s.studentId}</div>
+        </div>
+        ${statusBadge}
+      </div>
+      <div style="position:relative;width:100%;aspect-ratio:4/3;background:#0f172a;border-radius:10px;overflow:hidden;margin-bottom:10px;display:grid;place-items:center;color:#94a3b8;font-size:12px;">
+        <img id="live-img-${s.sessionId}" src="${s.frame || ''}" class="${s.frame ? '' : 'hidden'}" style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);" />
+        ${s.frame ? '' : '<span>Waiting for camera...</span>'}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;">
+        <span>On <strong>Q${s.currentQuestion} / ${s.totalQuestions}</strong> (${s.answeredCount} ans)</span>
+        <span class="badge ${strikeClass}" style="font-size:11px;padding:2px 8px;">Strikes: ${s.strikeCount}</span>
+      </div>
+      <div style="font-size:12px;color:var(--primary-dark);font-weight:600;margin-bottom:4px;">${s.lastAction || ''}</div>
+      <div style="font-size:11px;color:var(--muted);">Cam: ${s.faceStatus || 'Active'}</div>
+      ${s.scratchpad ? `<div style="margin-top:8px;padding:8px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;font-size:11.5px;font-family:monospace;white-space:pre-wrap;max-height:72px;overflow:auto;">${escapeHtml(s.scratchpad)}</div>` : ''}
+    `;
+    grid.appendChild(card);
+  }
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}

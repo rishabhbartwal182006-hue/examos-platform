@@ -18,7 +18,11 @@ const state = {
   faceOk: false,
   submitting: false,
   proctor: null,
-  lockdown: null
+  lockdown: null,
+  ws: null,
+  frameInterval: null,
+  lastFaceLabel: 'Face verified',
+  scratchpadTimer: null
 };
 
 // Pre-fill exam code from URL ?code=XYZ (used by .seb config)
@@ -98,10 +102,12 @@ $('enable-cam-btn').addEventListener('click', async () => {
       canvasEl: $('setup-canvas'),
       onStatus: ({ ok, label }) => {
         state.faceOk = ok;
+        state.lastFaceLabel = label;
         const targetBadge = state.sessionId ? $('exam-face-badge') : badge;
         targetBadge.textContent = label;
         targetBadge.className = `badge ${ok ? 'badge-ok' : 'badge-danger'}`;
         if (!state.sessionId) updateStartButton();
+        else sendTelemetry();
       },
       onViolation: (type, detail) => reportViolation(type, detail, 'warning')
     });
@@ -201,7 +207,10 @@ $('start-exam-btn').addEventListener('click', async () => {
     $('exam-video').srcObject = state.proctor.stream;
     state.proctor.videoEl = $('exam-video');
     state.proctor.canvasEl = $('exam-canvas');
+    state.proctor.allowLookDown = data.exam.allowLookDown !== false;
     state.proctor.setExamActive(true);
+
+    connectLiveSocket();
 
     // Initialize lockdown guard & enter fullscreen
     state.lockdown = new LockdownGuard({
@@ -230,6 +239,59 @@ $('start-exam-btn').addEventListener('click', async () => {
     $('start-exam-btn').disabled = false;
   }
 });
+
+function connectLiveSocket() {
+  if (!state.sessionId || state.submitting) return;
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${proto}//${location.host}/ws?role=student&sessionId=${encodeURIComponent(state.sessionId)}`);
+  state.ws = ws;
+
+  ws.onopen = () => {
+    sendTelemetry('Exam active');
+    startFrameStream();
+  };
+
+  ws.onclose = () => {
+    if (state.frameInterval) {
+      clearInterval(state.frameInterval);
+      state.frameInterval = null;
+    }
+    if (!state.submitting) {
+      setTimeout(connectLiveSocket, 3000);
+    }
+  };
+}
+
+function sendTelemetry(lastAction) {
+  if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+  const payload = {
+    type: 'telemetry',
+    currentQuestion: state.currentIndex + 1,
+    answeredCount: Object.keys(state.answers).length,
+    scratchpad: $('scratchpad-input')?.value || '',
+    faceStatus: state.lastFaceLabel,
+    strikeCount: state.strikeCount
+  };
+  if (lastAction) payload.lastAction = lastAction;
+  state.ws.send(JSON.stringify(payload));
+}
+
+function startFrameStream() {
+  if (state.frameInterval) clearInterval(state.frameInterval);
+  const snapCanvas = document.createElement('canvas');
+  snapCanvas.width = 280;
+  snapCanvas.height = 210;
+  const ctx = snapCanvas.getContext('2d');
+
+  state.frameInterval = setInterval(() => {
+    if (!state.ws || state.ws.readyState !== WebSocket.OPEN || state.submitting) return;
+    const vid = $('exam-video');
+    if (!vid || vid.readyState < 2) return;
+    ctx.drawImage(vid, 0, 0, snapCanvas.width, snapCanvas.height);
+    const image = snapCanvas.toDataURL('image/jpeg', 0.45);
+    state.ws.send(JSON.stringify({ type: 'frame', image }));
+  }, 1200);
+}
 
 $('reenter-fullscreen-btn').addEventListener('click', async () => {
   if (state.lockdown) {
@@ -286,6 +348,7 @@ function renderQuestion() {
   $('prev-q-btn').disabled = state.currentIndex === 0;
   $('next-q-btn').textContent =
     state.currentIndex === state.questions.length - 1 ? 'Review / Finish' : 'Next Question';
+  sendTelemetry(`Viewing Q${state.currentIndex + 1}`);
 }
 
 function renderPalette() {
@@ -310,9 +373,11 @@ function renderPalette() {
 }
 
 async function selectAnswer(questionId, selectedIndex) {
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
   state.answers[questionId] = selectedIndex;
   renderQuestion();
   renderPalette();
+  sendTelemetry(`Q${state.currentIndex + 1}: Selected Option ${letters[selectedIndex] || selectedIndex + 1}`);
 
   try {
     await fetch(`/api/sessions/${state.sessionId}/answer`, {
@@ -355,6 +420,13 @@ $('next-q-btn').addEventListener('click', () => {
   }
 });
 
+$('scratchpad-input')?.addEventListener('input', () => {
+  clearTimeout(state.scratchpadTimer);
+  state.scratchpadTimer = setTimeout(() => {
+    sendTelemetry(`Typing rough work on Q${state.currentIndex + 1}`);
+  }, 250);
+});
+
 $('submit-exam-btn').addEventListener('click', () => {
   const unanswered = state.questions.length - Object.keys(state.answers).length;
   if (confirm(`Are you sure you want to submit?${unanswered > 0 ? ` You have ${unanswered} unanswered question(s).` : ''}`)) {
@@ -369,6 +441,8 @@ async function submitExam(reason = 'manual') {
 
   if (state.lockdown) state.lockdown.stop();
   if (state.proctor) state.proctor.stop();
+  if (state.frameInterval) clearInterval(state.frameInterval);
+  if (state.ws) state.ws.close();
   $('fullscreen-lock-modal').classList.add('hidden');
 
   try {

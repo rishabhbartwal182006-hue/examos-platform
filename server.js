@@ -1,7 +1,9 @@
 const crypto = require('node:crypto');
+const http = require('node:http');
 const path = require('node:path');
 const express = require('express');
 const cors = require('cors');
+const { WebSocketServer } = require('ws');
 const db = require('./db');
 
 const app = express();
@@ -95,6 +97,7 @@ app.get('/api/exams/:code', async (req, res) => {
     durationMinutes: exam.duration_minutes,
     maxStrikes: exam.max_strikes,
     requireSeb: Boolean(exam.require_seb),
+    allowLookDown: exam.allow_look_down === undefined ? true : Boolean(exam.allow_look_down),
     questionCount: questions.length
   });
 });
@@ -142,7 +145,8 @@ app.post('/api/sessions/start', async (req, res) => {
         title: exam.title,
         code: exam.code,
         durationMinutes: exam.duration_minutes,
-        maxStrikes: exam.max_strikes
+        maxStrikes: exam.max_strikes,
+        allowLookDown: exam.allow_look_down === undefined ? true : Boolean(exam.allow_look_down)
       },
       startedAt: existing.started_at,
       strikeCount: existing.strike_count,
@@ -177,7 +181,8 @@ app.post('/api/sessions/start', async (req, res) => {
       title: exam.title,
       code: exam.code,
       durationMinutes: exam.duration_minutes,
-      maxStrikes: exam.max_strikes
+      maxStrikes: exam.max_strikes,
+      allowLookDown: exam.allow_look_down === undefined ? true : Boolean(exam.allow_look_down)
     },
     startedAt: created.started_at,
     strikeCount: 0,
@@ -308,6 +313,7 @@ app.get('/api/admin/exams', requireTeacher, async (_req, res) => {
       requireSeb: Boolean(e.require_seb),
       shuffleQuestions: Boolean(e.shuffle_questions),
       shuffleOptions: Boolean(e.shuffle_options),
+      allowLookDown: e.allow_look_down === undefined ? true : Boolean(e.allow_look_down),
       questions: JSON.parse(e.questions_json),
       createdAt: e.created_at
     }))
@@ -324,6 +330,7 @@ app.post('/api/admin/exams', requireTeacher, async (req, res) => {
     requireSeb = false,
     shuffleQuestions = true,
     shuffleOptions = true,
+    allowLookDown = true,
     questions
   } = req.body;
 
@@ -344,7 +351,7 @@ app.post('/api/admin/exams', requireTeacher, async (req, res) => {
       await db.run(
         `UPDATE exams
          SET title = ?, code = ?, duration_minutes = ?, max_strikes = ?, require_seb = ?,
-             shuffle_questions = ?, shuffle_options = ?, questions_json = ?
+             shuffle_questions = ?, shuffle_options = ?, allow_look_down = ?, questions_json = ?
          WHERE id = ?`,
         [
           title,
@@ -354,6 +361,7 @@ app.post('/api/admin/exams', requireTeacher, async (req, res) => {
           toDbBool(requireSeb),
           toDbBool(shuffleQuestions),
           toDbBool(shuffleOptions),
+          toDbBool(allowLookDown),
           JSON.stringify(normalizedQuestions),
           Number(id)
         ]
@@ -371,8 +379,8 @@ app.post('/api/admin/exams', requireTeacher, async (req, res) => {
 
   try {
     const result = await db.run(
-      `INSERT INTO exams (title, code, duration_minutes, max_strikes, require_seb, shuffle_questions, shuffle_options, questions_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO exams (title, code, duration_minutes, max_strikes, require_seb, shuffle_questions, shuffle_options, allow_look_down, questions_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        RETURNING id`,
       [
         title,
@@ -382,6 +390,7 @@ app.post('/api/admin/exams', requireTeacher, async (req, res) => {
         toDbBool(requireSeb),
         toDbBool(shuffleQuestions),
         toDbBool(shuffleOptions),
+        toDbBool(allowLookDown),
         JSON.stringify(normalizedQuestions)
       ]
     );
@@ -578,6 +587,144 @@ app.get('/api/admin/exams/:id/config.seb', requireTeacher, async (req, res) => {
   res.send(plist);
 });
 
+// Live Classroom Monitoring WebSocket Relay
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 512 * 1024 });
+
+const liveStudents = new Map(); // sessionId -> state object
+const teacherSockets = new Set(); // { ws, examId }
+
+function broadcastToTeachers(examId, payload) {
+  const raw = JSON.stringify(payload);
+  for (const client of teacherSockets) {
+    if (client.readyState === 1 && (!client.examId || Number(client.examId) === Number(examId))) {
+      client.send(raw);
+    }
+  }
+}
+
+wss.on('connection', async (ws, req) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const role = url.searchParams.get('role');
+
+  if (role === 'teacher') {
+    const pin = url.searchParams.get('pin') || '';
+    if (pin !== TEACHER_PIN) {
+      ws.close(1008, 'Invalid PIN');
+      return;
+    }
+    ws.examId = url.searchParams.get('examId') ? Number(url.searchParams.get('examId')) : null;
+    teacherSockets.add(ws);
+
+    // Send current live snapshot
+    const snapshot = [];
+    for (const s of liveStudents.values()) {
+      if (!ws.examId || Number(s.examId) === Number(ws.examId)) {
+        snapshot.push(s);
+      }
+    }
+    ws.send(JSON.stringify({ type: 'snapshot', students: snapshot }));
+
+    ws.on('message', (buf) => {
+      try {
+        const msg = JSON.parse(buf.toString());
+        if (msg.type === 'subscribe') {
+          ws.examId = msg.examId ? Number(msg.examId) : null;
+          const list = [];
+          for (const s of liveStudents.values()) {
+            if (!ws.examId || Number(s.examId) === Number(ws.examId)) list.push(s);
+          }
+          ws.send(JSON.stringify({ type: 'snapshot', students: list }));
+        }
+      } catch {
+        // ignore
+      }
+    });
+
+    ws.on('close', () => {
+      teacherSockets.delete(ws);
+    });
+    return;
+  }
+
+  if (role === 'student') {
+    const sessionId = url.searchParams.get('sessionId');
+    if (!sessionId) {
+      ws.close(1008, 'Missing sessionId');
+      return;
+    }
+    const session = await db.get('SELECT id, exam_id, student_id, student_name, total, strike_count FROM sessions WHERE id = ?', [sessionId]);
+    if (!session) {
+      ws.close(1008, 'Session not found');
+      return;
+    }
+
+    const entry = {
+      sessionId: session.id,
+      examId: session.exam_id,
+      studentId: session.student_id,
+      studentName: session.student_name,
+      currentQuestion: 1,
+      totalQuestions: session.total,
+      answeredCount: 0,
+      lastAction: 'Joined exam',
+      scratchpad: '',
+      faceStatus: 'Face verified',
+      strikeCount: session.strike_count,
+      frame: null,
+      online: true,
+      updatedAt: new Date().toISOString()
+    };
+    liveStudents.set(session.id, entry);
+    broadcastToTeachers(session.exam_id, { type: 'student_update', student: entry });
+
+    ws.on('message', (buf) => {
+      try {
+        const msg = JSON.parse(buf.toString());
+        const current = liveStudents.get(session.id);
+        if (!current) return;
+
+        if (msg.type === 'telemetry') {
+          if (typeof msg.currentQuestion === 'number') current.currentQuestion = msg.currentQuestion;
+          if (typeof msg.answeredCount === 'number') current.answeredCount = msg.answeredCount;
+          if (typeof msg.lastAction === 'string') current.lastAction = msg.lastAction.slice(0, 120);
+          if (typeof msg.scratchpad === 'string') current.scratchpad = msg.scratchpad.slice(0, 600);
+          if (typeof msg.faceStatus === 'string') current.faceStatus = msg.faceStatus.slice(0, 60);
+          if (typeof msg.strikeCount === 'number') current.strikeCount = msg.strikeCount;
+          current.online = true;
+          current.updatedAt = new Date().toISOString();
+          broadcastToTeachers(current.examId, { type: 'student_update', student: current });
+        } else if (msg.type === 'frame' && typeof msg.image === 'string') {
+          current.frame = msg.image;
+          current.online = true;
+          current.updatedAt = new Date().toISOString();
+          broadcastToTeachers(current.examId, {
+            type: 'student_frame',
+            sessionId: current.sessionId,
+            image: msg.image,
+            updatedAt: current.updatedAt
+          });
+        }
+      } catch {
+        // ignore malformed packet
+      }
+    });
+
+    ws.on('close', () => {
+      const current = liveStudents.get(session.id);
+      if (current) {
+        current.online = false;
+        current.lastAction = 'Disconnected / Submitted';
+        current.updatedAt = new Date().toISOString();
+        broadcastToTeachers(current.examId, { type: 'student_update', student: current });
+      }
+    });
+    return;
+  }
+
+  ws.close(1008, 'Unknown role');
+});
+
 // Global error handler
 app.use((err, _req, res, _next) => {
   console.error(err);
@@ -586,7 +733,7 @@ app.use((err, _req, res, _next) => {
 
 db.init()
   .then(() => {
-    app.listen(PORT, '0.0.0.0', () => {
+    server.listen(PORT, '0.0.0.0', () => {
       console.log(`ExamOS running on port ${PORT}`);
     });
   })

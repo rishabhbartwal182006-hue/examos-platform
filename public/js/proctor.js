@@ -6,9 +6,10 @@ import { FaceLandmarker, FilesetResolver } from '/vendor/mediapipe/vision_bundle
  * Runs 100% locally in the browser.
  */
 export class WebcamProctor {
-  constructor({ videoEl, canvasEl, onStatus, onViolation }) {
+  constructor({ videoEl, canvasEl, allowLookDown = true, onStatus, onViolation }) {
     this.videoEl = videoEl;
     this.canvasEl = canvasEl;
+    this.allowLookDown = allowLookDown;
     this.onStatus = onStatus;
     this.onViolation = onViolation;
 
@@ -149,6 +150,7 @@ export class WebcamProctor {
     // 3D Head Pose check
     const matrix = result.facialTransformationMatrixes?.[0]?.data;
     let headWarning = null;
+    let solvingOnPaper = false;
     if (matrix) {
       const { yaw, pitch } = this.extractEulerAngles(matrix);
 
@@ -166,7 +168,11 @@ export class WebcamProctor {
         if (Math.abs(dYaw) > 20) {
           headWarning = dYaw > 0 ? 'Head turned right' : 'Head turned left';
         } else if (dPitch < -16) {
-          headWarning = 'Looking down (possible phone/notes)';
+          if (this.allowLookDown) {
+            solvingOnPaper = true;
+          } else {
+            headWarning = 'Looking down (possible phone/notes)';
+          }
         } else if (dPitch > 20) {
           headWarning = 'Looking up/away';
         }
@@ -184,6 +190,12 @@ export class WebcamProctor {
     }
     this.poseStreak = 0;
 
+    if (solvingOnPaper) {
+      this.gazeStreak = 0;
+      this.onStatus({ ok: true, state: 'solving_paper', label: 'Solving on paper' });
+      return;
+    }
+
     // Eye Gaze check via blendshapes
     const bs = result.faceBlendshapes?.[0];
     if (bs) {
@@ -200,7 +212,7 @@ export class WebcamProctor {
         this.getBlendshapeScore(bs, 'eyeLookDownRight')
       );
 
-      if (lookLeft > 0.62 || lookRight > 0.62 || lookDown > 0.68) {
+      if (lookLeft > 0.62 || lookRight > 0.62 || (!this.allowLookDown && lookDown > 0.68)) {
         this.gazeStreak += 1;
         this.onStatus({ ok: false, state: 'gaze_away', label: 'Eyes off screen' });
         if (this.proctoringActive && this.gazeStreak >= 9 && this.canTrigger('gaze_away', 11000)) {

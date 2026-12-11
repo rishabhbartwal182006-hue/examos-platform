@@ -33,9 +33,12 @@ async function init() {
         require_seb BOOLEAN NOT NULL DEFAULT FALSE,
         shuffle_questions BOOLEAN NOT NULL DEFAULT TRUE,
         shuffle_options BOOLEAN NOT NULL DEFAULT TRUE,
+        allow_look_down BOOLEAN NOT NULL DEFAULT TRUE,
         questions_json TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+
+      ALTER TABLE exams ADD COLUMN IF NOT EXISTS allow_look_down BOOLEAN NOT NULL DEFAULT TRUE;
 
       CREATE TABLE IF NOT EXISTS sessions (
         id TEXT PRIMARY KEY,
@@ -83,6 +86,7 @@ async function init() {
         require_seb INTEGER NOT NULL DEFAULT 0,
         shuffle_questions INTEGER NOT NULL DEFAULT 1,
         shuffle_options INTEGER NOT NULL DEFAULT 1,
+        allow_look_down INTEGER NOT NULL DEFAULT 1,
         questions_json TEXT NOT NULL,
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
@@ -112,6 +116,11 @@ async function init() {
         timestamp TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
     `);
+    try {
+      sqliteDb.exec('ALTER TABLE exams ADD COLUMN allow_look_down INTEGER NOT NULL DEFAULT 1');
+    } catch {
+      // column already exists
+    }
     console.log('Using local SQLite database (set DATABASE_URL for PostgreSQL on Render)');
   }
 }
