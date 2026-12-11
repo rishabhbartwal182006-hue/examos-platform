@@ -251,18 +251,45 @@ async function downloadStudentPdf(sessionId) {
   doc.text('Question-by-Question Breakdown', margin, y);
   y += 16;
 
+  const pdfSafe = (str) =>
+    String(str ?? '')
+      .replace(/Ω/g, 'ohm')
+      .replace(/α/g, 'alpha')
+      .replace(/β/g, 'beta')
+      .replace(/γ/g, 'gamma')
+      .replace(/λ/g, 'lambda')
+      .replace(/²/g, '^2')
+      .replace(/³/g, '^3')
+      .replace(/×/g, 'x')
+      .replace(/÷/g, '/')
+      .replace(/→/g, '->')
+      .replace(/[−–—]/g, '-')
+      .replace(/•/g, '-')
+      .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+
   for (const item of report.breakdown) {
-    const promptLines = doc.splitTextToSize(`Q${item.number}. ${item.prompt}`, maxW - 24);
-    const ansText = `Student Answer: ${item.selectedOptionText ?? 'Not Answered'}`;
-    const corrText = `Correct Answer: ${item.correctOptionText}`;
+    const isSkippedBonus = Boolean(item.isBonus && !item.selectedOptionText);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    const promptLines = doc.splitTextToSize(pdfSafe(`Q${item.number}. ${item.prompt}`), maxW - 104);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    const ansText = pdfSafe(`Student Answer: ${item.selectedOptionText ?? (isSkippedBonus ? 'Not Attempted (Optional Bonus)' : 'Not Answered')}`);
+    const corrText = pdfSafe(`Correct Answer: ${item.correctOptionText}`);
     const ansLines = doc.splitTextToSize(ansText, maxW - 24);
     const corrLines = doc.splitTextToSize(corrText, maxW - 24);
-    const boxH = (promptLines.length + ansLines.length + corrLines.length) * 13 + 24;
+    const boxH = promptLines.length * 13 + (ansLines.length + corrLines.length) * 12 + 24;
 
     ensureSpace(boxH + 10);
 
     doc.setFillColor(255, 255, 255);
-    doc.setDrawColor(item.isCorrect ? 134 : 252, item.isCorrect ? 239 : 165, item.isCorrect ? 172 : 165);
+    if (isSkippedBonus) {
+      doc.setDrawColor(203, 213, 225);
+    } else {
+      doc.setDrawColor(item.isCorrect ? 134 : 252, item.isCorrect ? 239 : 165, item.isCorrect ? 172 : 165);
+    }
     doc.roundedRect(margin, y, maxW, boxH, 5, 5, 'FD');
 
     let cy = y + 16;
@@ -270,24 +297,32 @@ async function downloadStudentPdf(sessionId) {
     doc.setFontSize(10);
     doc.setTextColor(15, 23, 42);
     doc.text(promptLines, margin + 12, cy);
-    cy += promptLines.length * 13 + 2;
+    cy += promptLines.length * 13 + 3;
 
     doc.setFont('helvetica', 'normal');
-    if (item.isCorrect) {
+    doc.setFontSize(9.5);
+    if (isSkippedBonus) {
+      doc.setTextColor(100, 116, 139);
+    } else if (item.isCorrect) {
       doc.setTextColor(22, 163, 74);
     } else {
       doc.setTextColor(220, 38, 38);
     }
     doc.text(ansLines, margin + 12, cy);
-    cy += ansLines.length * 13;
+    cy += ansLines.length * 12 + 2;
 
     doc.setTextColor(71, 85, 105);
     doc.text(corrLines, margin + 12, cy);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor(item.isCorrect ? 22 : 220, item.isCorrect ? 163 : 38, item.isCorrect ? 74 : 38);
-    doc.text(item.isCorrect ? 'CORRECT' : (item.selectedOptionText ? 'INCORRECT' : 'UNANSWERED'), pageW - margin - 12, y + 16, { align: 'right' });
+    doc.setFontSize(8.5);
+    if (isSkippedBonus) {
+      doc.setTextColor(100, 116, 139);
+      doc.text('BONUS SKIPPED', pageW - margin - 12, y + 16, { align: 'right' });
+    } else {
+      doc.setTextColor(item.isCorrect ? 22 : 220, item.isCorrect ? 163 : 38, item.isCorrect ? 74 : 38);
+      doc.text(item.isCorrect ? 'CORRECT' : (item.selectedOptionText ? 'INCORRECT' : 'UNANSWERED'), pageW - margin - 12, y + 16, { align: 'right' });
+    }
 
     y += boxH + 10;
   }

@@ -483,6 +483,7 @@ app.get('/api/admin/sessions/:id/report', requireTeacher, async (req, res) => {
       return {
         number: idx + 1,
         id: q.id,
+        isBonus: Boolean(q.isBonus),
         prompt: q.prompt,
         selectedOptionText,
         correctOptionText,
@@ -502,6 +503,7 @@ app.get('/api/admin/sessions/:id/report', requireTeacher, async (req, res) => {
     return {
       number: idx + 1,
       id: q.id,
+      isBonus: Boolean(q.isBonus),
       prompt: q.prompt,
       selectedOptionText,
       correctOptionText,
