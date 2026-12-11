@@ -258,5 +258,81 @@
     "prompt": "(Select ALL that apply) Which types of radiation come from unstable radioactive atoms?",
     "options": ["Alpha (α) particles", "Beta (β) particles", "Gamma (γ) rays", "Wooden splinters"],
     "correctIndices": [0, 1, 2]
+  },
+  {
+    "id": "b31",
+    "isBonus": true,
+    "prompt": "[BONUS] Why do bridges have small metal gaps between sections?",
+    "options": [
+      "To let water drain faster",
+      "So the metal can expand in hot summer weather without buckling",
+      "To save concrete",
+      "To make cars bounce"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "b32",
+    "isBonus": true,
+    "prompt": "[BONUS] A 3 kg ball is held 4 m above the ground (g = 10 m/s²). What is its potential energy (PE = m × g × h)?",
+    "options": ["12 J", "30 J", "40 J", "120 J"],
+    "correctIndex": 3
+  },
+  {
+    "id": "b33",
+    "isBonus": true,
+    "prompt": "[BONUS] What happens when light bounces off a smooth flat mirror at 45°?",
+    "options": [
+      "It bounces off at 45° on the other side",
+      "It stops at the mirror",
+      "It bends at 90°",
+      "It turns into sound"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "b34",
+    "isBonus": true,
+    "prompt": "[BONUS] A 9 V battery is connected to a 3 Ω resistor. Using I = V ÷ R, what is the current?",
+    "options": ["3 A", "6 A", "12 A", "27 A"],
+    "correctIndex": 0
+  },
+  {
+    "id": "b35",
+    "isBonus": true,
+    "prompt": "[BONUS] Why is the Sun's core so hot and bright?",
+    "options": [
+      "Giant coal fires burn inside it",
+      "Nuclear fusion smashes hydrogen nuclei into helium, releasing huge energy",
+      "Lightning strikes the Sun",
+      "Planets rub against it"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "b36",
+    "isBonus": true,
+    "prompt": "[BONUS] Which type of radiation is stopped by a few millimeters of aluminum, but passes through paper?",
+    "options": ["Alpha particle", "Beta particle", "Gamma ray", "Sound wave"],
+    "correctIndex": 1
+  },
+  {
+    "id": "b37",
+    "isBonus": true,
+    "prompt": "[BONUS] (Select ALL that apply) Which of these can travel through empty space (vacuum)?",
+    "options": ["Light waves", "Heat radiation from the Sun", "Gamma rays", "Sound waves"],
+    "correctIndices": [0, 1, 2]
+  },
+  {
+    "id": "b38",
+    "isBonus": true,
+    "prompt": "[BONUS] (Select ALL that apply) Which statements are true about heat engines and efficiency?",
+    "options": [
+      "Efficiency = (Useful Work ÷ Heat Input) × 100%",
+      "No real engine can be 100% efficient because some heat is always wasted",
+      "Engines can create energy out of nothing",
+      "Friction reduces an engine's efficiency"
+    ],
+    "correctIndices": [0, 1, 3]
   }
 ]

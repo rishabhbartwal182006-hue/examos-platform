@@ -7,6 +7,8 @@ const state = {
   sessionId: null,
   exam: null,
   questions: [],
+  bonusQuestions: [],
+  bonusUnlocked: false,
   answers: {},
   flagged: new Set(),
   currentIndex: 0,
@@ -197,7 +199,9 @@ $('start-exam-btn').addEventListener('click', async () => {
 
     state.sessionId = data.sessionId;
     state.exam = data.exam;
-    state.questions = data.questions;
+    state.questions = data.questions.filter((q) => !q.isBonus);
+    state.bonusQuestions = data.questions.filter((q) => q.isBonus);
+    state.bonusUnlocked = false;
     state.answers = data.answers || {};
     state.strikeCount = data.strikeCount || 0;
     state.maxStrikes = data.exam.maxStrikes;
@@ -321,7 +325,7 @@ function renderQuestion() {
   const q = state.questions[state.currentIndex];
   if (!q) return;
 
-  $('q-counter').textContent = `Question ${state.currentIndex + 1} of ${state.questions.length}${q.multiSelect ? ' • Select Multiple' : ''}`;
+  $('q-counter').textContent = `${q.isBonus ? 'BONUS • ' : ''}Question ${state.currentIndex + 1} of ${state.questions.length}${q.multiSelect ? ' • Select Multiple' : ''}`;
   $('q-prompt').textContent = q.prompt;
   $('flag-btn').textContent = state.flagged.has(q.id) ? 'Unmark Review' : 'Mark for Review';
 
@@ -422,16 +426,31 @@ $('prev-q-btn').addEventListener('click', () => {
   }
 });
 
+function tryFinishOrUnlockBonus() {
+  if (!state.bonusUnlocked && state.bonusQuestions.length > 0 && state.remainingSeconds > 0) {
+    state.bonusUnlocked = true;
+    const firstBonusIdx = state.questions.length;
+    state.questions = [...state.questions, ...state.bonusQuestions];
+    state.currentIndex = firstBonusIdx;
+    renderQuestion();
+    renderPalette();
+    sendTelemetry(`Unlocked ${state.bonusQuestions.length} Bonus Questions`);
+    alert(`Great job finishing early! ${state.bonusQuestions.length} Bonus Challenge Questions have been unlocked for the remaining time.`);
+    return;
+  }
+  const unanswered = state.questions.length - Object.keys(state.answers).length;
+  if (confirm(`Submit exam now?${unanswered > 0 ? ` (${unanswered} unanswered)` : ''}`)) {
+    submitExam('manual');
+  }
+}
+
 $('next-q-btn').addEventListener('click', () => {
   if (state.currentIndex < state.questions.length - 1) {
     state.currentIndex += 1;
     renderQuestion();
     renderPalette();
   } else {
-    const unanswered = state.questions.length - Object.keys(state.answers).length;
-    if (confirm(`Submit exam now?${unanswered > 0 ? ` (${unanswered} unanswered)` : ''}`)) {
-      submitExam('manual');
-    }
+    tryFinishOrUnlockBonus();
   }
 });
 
@@ -443,10 +462,7 @@ $('scratchpad-input')?.addEventListener('input', () => {
 });
 
 $('submit-exam-btn').addEventListener('click', () => {
-  const unanswered = state.questions.length - Object.keys(state.answers).length;
-  if (confirm(`Are you sure you want to submit?${unanswered > 0 ? ` You have ${unanswered} unanswered question(s).` : ''}`)) {
-    submitExam('manual');
-  }
+  tryFinishOrUnlockBonus();
 });
 
 async function submitExam(reason = 'manual') {

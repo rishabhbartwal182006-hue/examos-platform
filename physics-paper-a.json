@@ -258,5 +258,81 @@
       "The satellite's giant magnets"
     ],
     "correctIndices": [0, 1]
+  },
+  {
+    "id": "a31",
+    "isBonus": true,
+    "prompt": "[BONUS] Why does a hot-air balloon rise upward into the sky?",
+    "options": [
+      "Hot air inside is lighter (less dense) than the cooler air outside",
+      "The balloon has magnets inside",
+      "Gravity disappears inside balloons",
+      "Sound waves push it up"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "a32",
+    "isBonus": true,
+    "prompt": "[BONUS] A 6 kg skateboard is pushed with a net force of 18 N. What is its acceleration (a = F ÷ m)?",
+    "options": ["2 m/s²", "3 m/s²", "12 m/s²", "108 m/s²"],
+    "correctIndex": 1
+  },
+  {
+    "id": "a33",
+    "isBonus": true,
+    "prompt": "[BONUS] Which color of light bends the MOST when white light passes through a glass prism?",
+    "options": ["Red", "Yellow", "Green", "Violet"],
+    "correctIndex": 3
+  },
+  {
+    "id": "a34",
+    "isBonus": true,
+    "prompt": "[BONUS] In a parallel circuit with two bulbs, what happens if one bulb breaks?",
+    "options": [
+      "The other bulb turns off too",
+      "The other bulb stays lit because it has its own separate path",
+      "The wires melt",
+      "The battery reverses"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "a35",
+    "isBonus": true,
+    "prompt": "[BONUS] Why do astronauts on the Moon jump much higher than on Earth?",
+    "options": [
+      "There is no air on the Moon",
+      "The Moon's gravity is only 1/6th as strong as Earth's",
+      "Their mass becomes zero",
+      "Space suits have rockets"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "a36",
+    "isBonus": true,
+    "prompt": "[BONUS] In a nuclear reactor, what do control rods absorb to prevent the chain reaction from going too fast?",
+    "options": ["Protons", "Extra neutrons", "Electrons", "Gamma rays"],
+    "correctIndex": 1
+  },
+  {
+    "id": "a37",
+    "isBonus": true,
+    "prompt": "[BONUS] (Select ALL that apply) Which of these use electromagnets in everyday life?",
+    "options": ["Electric doorbells", "Scrapyard cranes lifting cars", "Electric motors", "Wooden pencils"],
+    "correctIndices": [0, 1, 2]
+  },
+  {
+    "id": "a38",
+    "isBonus": true,
+    "prompt": "[BONUS] (Select ALL that apply) Which statements are true about black holes?",
+    "options": [
+      "They have gravity so strong that light cannot escape past the Event Horizon",
+      "They warp the fabric of spacetime around them",
+      "They are made of frozen water",
+      "Falling very close causes tidal stretching called spaghettification"
+    ],
+    "correctIndices": [0, 1, 3]
   }
 ]

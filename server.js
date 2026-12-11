@@ -67,6 +67,7 @@ function buildSanitizedQuestions(exam, questionOrder) {
       return {
         id: q.id,
         prompt: q.prompt,
+        isBonus: Boolean(q.isBonus),
         multiSelect: Array.isArray(q.correctIndices) && q.correctIndices.length > 0,
         options: entry.optionOrder.map((idx) => q.options[idx])
       };
@@ -157,7 +158,11 @@ app.post('/api/sessions/start', async (req, res) => {
   }
 
   const rawQuestions = JSON.parse(exam.questions_json);
-  const orderedQuestions = exam.shuffle_questions ? shuffleArray(rawQuestions) : rawQuestions;
+  const mainQuestions = rawQuestions.filter((q) => !q.isBonus);
+  const bonusQuestions = rawQuestions.filter((q) => q.isBonus);
+  const orderedMain = exam.shuffle_questions ? shuffleArray(mainQuestions) : mainQuestions;
+  const orderedBonus = exam.shuffle_questions ? shuffleArray(bonusQuestions) : bonusQuestions;
+  const orderedQuestions = [...orderedMain, ...orderedBonus];
   const questionOrder = orderedQuestions.map((q) => {
     const indices = q.options.map((_, idx) => idx);
     return {
@@ -166,11 +171,12 @@ app.post('/api/sessions/start', async (req, res) => {
     };
   });
 
+  const mainTotal = mainQuestions.length > 0 ? mainQuestions.length : rawQuestions.length;
   const sessionId = crypto.randomUUID();
   await db.run(
     `INSERT INTO sessions (id, exam_id, student_id, student_name, question_order_json, total, user_agent)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [sessionId, exam.id, studentId, studentName, JSON.stringify(questionOrder), rawQuestions.length, ua]
+    [sessionId, exam.id, studentId, studentName, JSON.stringify(questionOrder), mainTotal, ua]
   );
 
   const created = await db.get('SELECT started_at FROM sessions WHERE id = ?', [sessionId]);
@@ -297,10 +303,11 @@ app.post('/api/sessions/:id/submit', async (req, res) => {
     [status, JSON.stringify(answers), score, session.id]
   );
 
+  const mainCount = rawQuestions.filter((q) => !q.isBonus).length || rawQuestions.length;
   res.json({
     status,
     score,
-    total: rawQuestions.length,
+    total: mainCount,
     strikeCount: session.strike_count
   });
 });
@@ -358,6 +365,7 @@ app.post('/api/admin/exams', requireTeacher, async (req, res) => {
       prompt: String(q.prompt || '').trim(),
       options: Array.isArray(q.options) ? q.options.map((o) => String(o)) : []
     };
+    if (q.isBonus) item.isBonus = true;
     if (Array.isArray(q.correctIndices) && q.correctIndices.length > 0) {
       item.correctIndices = q.correctIndices.map(Number);
     } else {
