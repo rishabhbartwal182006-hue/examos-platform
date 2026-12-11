@@ -1,0 +1,262 @@
+[
+  {
+    "id": "b1",
+    "prompt": "Which state of matter spreads out to fill the entire room or container it is placed in?",
+    "options": ["Solid", "Liquid", "Gas", "Ice"],
+    "correctIndex": 2
+  },
+  {
+    "id": "b2",
+    "prompt": "Inside the center (nucleus) of an atom, which particle has a POSITIVE electric charge?",
+    "options": ["Proton", "Neutron", "Electron", "Gamma ray"],
+    "correctIndex": 0
+  },
+  {
+    "id": "b3",
+    "prompt": "A 2 kg toy car is rolling at 4 m/s. Using KE = ½ × m × v², what is its kinetic energy?",
+    "options": ["4 J", "8 J", "16 J", "32 J"],
+    "correctIndex": 2
+  },
+  {
+    "id": "b4",
+    "prompt": "When you switch on a battery-powered torch, what energy change happens?",
+    "options": [
+      "Chemical energy (battery) → Electrical → Light and Heat",
+      "Sound → Chemical → Light",
+      "Gravity → Nuclear → Sound",
+      "Heat → Ice → Light"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "b5",
+    "prompt": "Which property of a sound wave tells us how HIGH or LOW a musical note (pitch) is?",
+    "options": ["Frequency (vibrations per second)", "Color", "Weight", "Temperature"],
+    "correctIndex": 0
+  },
+  {
+    "id": "b6",
+    "prompt": "A sound wave has a frequency of 100 Hz and a wavelength of 3.4 m. Using v = f × λ, what is its speed?",
+    "options": ["34 m/s", "103.4 m/s", "340 m/s", "3400 m/s"],
+    "correctIndex": 2
+  },
+  {
+    "id": "b7",
+    "prompt": "In a single-loop (series) circuit with two lightbulbs, what happens if one bulb breaks?",
+    "options": [
+      "The second bulb glows brighter",
+      "The second bulb also turns off because the loop is broken",
+      "The battery explodes",
+      "Nothing changes"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "b8",
+    "prompt": "What happens when you bring the South pole of one magnet close to the South pole of another magnet?",
+    "options": [
+      "They pull together (attract)",
+      "They push apart (repel)",
+      "They melt",
+      "They turn into copper"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "b9",
+    "prompt": "Why does warm air rise toward the ceiling while cool air sinks toward the floor?",
+    "options": [
+      "Convection (warm air is less dense and rises)",
+      "Conduction through wood",
+      "Magnetism",
+      "Reflection"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "b10",
+    "prompt": "Why does a wooden spoon stay cool to hold in hot soup, while a metal spoon gets hot?",
+    "options": [
+      "Wood is an insulator and slows down heat flow",
+      "Wood is colder than ice",
+      "Metal creates electricity",
+      "Wood absorbs sound"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "b11",
+    "prompt": "Which Law of Thermodynamics says that energy can change forms, but can NEVER be created out of nothing or destroyed?",
+    "options": [
+      "First Law of Thermodynamics",
+      "Newton's Third Law",
+      "Law of Reflection",
+      "Kepler's Law"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "b12",
+    "prompt": "Why can't any real car engine be 100% efficient (converting all fuel into motion with zero waste heat)?",
+    "options": [
+      "Because of the Second Law of Thermodynamics (some energy always spreads out as waste heat)",
+      "Because tires are round",
+      "Because fuel is liquid",
+      "Because cars have mirrors"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "b13",
+    "prompt": "A heat engine uses 400 J of heat and produces 100 J of useful work. What is its efficiency?",
+    "options": ["10%", "25%", "40%", "75%"],
+    "correctIndex": 1
+  },
+  {
+    "id": "b14",
+    "prompt": "When a glass cup drops and breaks into tiny pieces, why don't the pieces ever jump back together by themselves?",
+    "options": [
+      "Entropy (disorder) naturally increases in one direction — the Arrow of Time",
+      "Gravity pulls sideways",
+      "Glass has no atoms",
+      "Light pushes the pieces down"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "b15",
+    "prompt": "If you stand 3 meters in front of a flat mirror, how far behind the mirror does your reflection look?",
+    "options": ["1.5 meters", "3 meters", "6 meters", "0 meters"],
+    "correctIndex": 1
+  },
+  {
+    "id": "b16",
+    "prompt": "Why are curved convex mirrors used on car side-view mirrors?",
+    "options": [
+      "They curve outward to show a wider view of the road behind you",
+      "They turn cars upside down",
+      "They block all sunlight",
+      "They make objects look 10 times closer"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "b17",
+    "prompt": "Which type of lens is thinner in the middle and spreads light rays outward?",
+    "options": ["Convex lens", "Concave lens", "Magnifying glass", "Flat mirror"],
+    "correctIndex": 1
+  },
+  {
+    "id": "b18",
+    "prompt": "A 10 kg wagon is pushed with a net force of 30 N. Using F = m × a, what is its acceleration?",
+    "options": ["3 m/s²", "20 m/s²", "40 m/s²", "300 m/s²"],
+    "correctIndex": 0
+  },
+  {
+    "id": "b19",
+    "prompt": "Why do passengers lurch forward when a fast-moving bus suddenly hits the brakes?",
+    "options": [
+      "Inertia keeps their bodies moving forward",
+      "Gravity pulls them toward the windshield",
+      "The seats push them forward",
+      "Air inside the bus pushes them"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "b20",
+    "prompt": "When a rocket blasts hot gas downward, what pushes the rocket upward into space?",
+    "options": [
+      "Newton's 3rd Law (Action-Reaction)",
+      "Air pushing from below",
+      "Magnetism from the Moon",
+      "Sound waves"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "b21",
+    "prompt": "If two planets move twice as far apart from each other, what happens to the gravitational pull between them?",
+    "options": [
+      "It becomes 2 times stronger",
+      "It becomes 4 times weaker (1/4 as strong)",
+      "It stays the exact same",
+      "It becomes 4 times stronger"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "b22",
+    "prompt": "What is 'spaghettification' near a black hole?",
+    "options": [
+      "Gravity pulling much harder on your feet than your head, stretching you thin",
+      "Light turning yellow",
+      "Stars freezing into ice",
+      "Planets bouncing off a black hole"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "b23",
+    "prompt": "What happens in a nuclear fission power plant?",
+    "options": [
+      "Large Uranium atoms are split apart to release heat energy",
+      "Small hydrogen atoms are frozen",
+      "Coal is burned in a furnace",
+      "Magnets spin without any fuel"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "b24",
+    "prompt": "Which type of radiation can be stopped easily by a thin sheet of paper?",
+    "options": ["Alpha particle", "Beta particle", "Gamma ray", "X-ray"],
+    "correctIndex": 0
+  },
+  {
+    "id": "b25",
+    "prompt": "A radioactive sample has a half-life of 5 minutes. If you start with 40 g, how much is left after 10 minutes (2 half-lives)?",
+    "options": ["20 g", "10 g", "5 g", "0 g"],
+    "correctIndex": 1
+  },
+  {
+    "id": "b26",
+    "prompt": "(Select ALL that apply) Which of the following are forms of energy?",
+    "options": ["Kinetic (moving) energy", "Potential (stored) energy", "Heat (thermal) energy", "Plastic"],
+    "correctIndices": [0, 1, 2]
+  },
+  {
+    "id": "b27",
+    "prompt": "(Select ALL that apply) Which materials are electrical insulators (block electric current)?",
+    "options": ["Rubber", "Plastic", "Copper", "Dry wood"],
+    "correctIndices": [0, 1, 3]
+  },
+  {
+    "id": "b28",
+    "prompt": "(Select ALL that apply) Which statements are true about Earth's gravity and orbits?",
+    "options": [
+      "Gravity pulls objects with mass toward each other",
+      "Astronauts on the Space Station float because they are in continuous free-fall around Earth",
+      "Your mass stays the same on the Moon even though your weight is smaller",
+      "There is zero gravity everywhere in space"
+    ],
+    "correctIndices": [0, 1, 2]
+  },
+  {
+    "id": "b29",
+    "prompt": "(Select ALL that apply) Which statements are true about Nuclear Fission and Nuclear Fusion?",
+    "options": [
+      "Fission splits a heavy nucleus (like Uranium) into smaller ones",
+      "Fusion joins light nuclei (like Hydrogen) together to make Helium",
+      "Fusion is what powers the Sun and stars",
+      "Both fission and fusion destroy all protons in the universe"
+    ],
+    "correctIndices": [0, 1, 2]
+  },
+  {
+    "id": "b30",
+    "prompt": "(Select ALL that apply) Which types of radiation come from unstable radioactive atoms?",
+    "options": ["Alpha (α) particles", "Beta (β) particles", "Gamma (γ) rays", "Wooden splinters"],
+    "correctIndices": [0, 1, 2]
+  }
+]

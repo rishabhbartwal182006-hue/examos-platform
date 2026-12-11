@@ -1,0 +1,262 @@
+[
+  {
+    "id": "a1",
+    "prompt": "Which state of matter has its own fixed shape and does NOT flow like water?",
+    "options": ["Solid", "Liquid", "Gas", "Steam"],
+    "correctIndex": 0
+  },
+  {
+    "id": "a2",
+    "prompt": "Inside an atom, which tiny particle has a negative electric charge and zooms around the outside?",
+    "options": ["Proton", "Neutron", "Electron", "Nucleus"],
+    "correctIndex": 2
+  },
+  {
+    "id": "a3",
+    "prompt": "A 2 kg school bag is lifted onto a 3 m high shelf (take g = 10 m/s²). How much potential energy (PE = m × g × h) does it have?",
+    "options": ["6 J", "15 J", "30 J", "60 J"],
+    "correctIndex": 3
+  },
+  {
+    "id": "a4",
+    "prompt": "When a bicycle rolls down a hill without pedaling, which energy change happens?",
+    "options": [
+      "Potential energy changes into kinetic (moving) energy",
+      "Sound energy turns into electricity",
+      "Kinetic energy disappears completely",
+      "Light energy turns into potential energy"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "a5",
+    "prompt": "Why can't astronauts hear each other talking in outer space without a radio?",
+    "options": [
+      "Space is too bright",
+      "Sound needs air (or another material) to travel, and space is a vacuum",
+      "Sound moves slower than a snail in space",
+      "Helmets block all radio waves"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "a6",
+    "prompt": "If a drum is hit harder so the sound wave becomes taller (bigger amplitude), what changes?",
+    "options": [
+      "The sound becomes louder",
+      "The pitch becomes higher",
+      "The sound stops immediately",
+      "The wave turns into light"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "a7",
+    "prompt": "Which material is a good conductor of electricity that lets electric current flow easily?",
+    "options": ["Rubber", "Plastic", "Copper wire", "Dry wood"],
+    "correctIndex": 2
+  },
+  {
+    "id": "a8",
+    "prompt": "A 12 V battery is connected to a 3 Ω bulb. Using V = I × R, how much electric current flows?",
+    "options": ["4 A", "9 A", "15 A", "36 A"],
+    "correctIndex": 0
+  },
+  {
+    "id": "a9",
+    "prompt": "How can you make a homemade electromagnet pick up MORE paperclips?",
+    "options": [
+      "Wrap more coils of wire around the iron nail",
+      "Use a weaker battery",
+      "Take out the iron nail",
+      "Cut the wire"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "a10",
+    "prompt": "How does heat from the Sun reach Earth through empty space?",
+    "options": ["Conduction", "Convection", "Radiation", "Boiling"],
+    "correctIndex": 2
+  },
+  {
+    "id": "a11",
+    "prompt": "Why does a metal spoon in hot soup get warm all the way to the handle?",
+    "options": [
+      "Heat travels through the solid metal by conduction",
+      "The soup jumps onto the handle",
+      "Cold air pushes the heat up",
+      "Metal creates its own fire"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "a12",
+    "prompt": "If you put an ice cube into a glass of warm water, which way does heat flow?",
+    "options": [
+      "From the ice cube into the warm water",
+      "From the warm water into the ice cube",
+      "Heat does not move at all",
+      "Out of the bottom of the glass only"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "a13",
+    "prompt": "A toy steam engine takes in 200 J of heat and does 50 J of useful work. What is its efficiency?",
+    "options": ["25%", "40%", "50%", "75%"],
+    "correctIndex": 0
+  },
+  {
+    "id": "a14",
+    "prompt": "Which of these has the HIGHEST entropy (most messy/spread-out molecules)?",
+    "options": [
+      "A neat ice cube",
+      "A glass of liquid water",
+      "Steam spreading through a kitchen",
+      "A frozen snowball"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "a15",
+    "prompt": "A flashlight beam hits a flat mirror at an angle of 30°. At what angle does it bounce off?",
+    "options": ["15°", "30°", "60°", "90°"],
+    "correctIndex": 1
+  },
+  {
+    "id": "a16",
+    "prompt": "Why does a pencil sitting in a glass of water look bent or broken at the water line?",
+    "options": [
+      "The water actually bends the wood",
+      "Light bends (refracts) when it slows down entering water from air",
+      "The glass melts the light",
+      "Shadows make it look curved"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "a17",
+    "prompt": "Which type of lens is thicker in the middle (like a magnifying glass) and brings light rays together?",
+    "options": ["Concave lens", "Convex lens", "Flat window glass", "Dark sunglasses"],
+    "correctIndex": 1
+  },
+  {
+    "id": "a18",
+    "prompt": "A 5 kg box is pushed with a net force of 20 N. Using F = m × a, what is its acceleration?",
+    "options": ["4 m/s²", "15 m/s²", "25 m/s²", "100 m/s²"],
+    "correctIndex": 0
+  },
+  {
+    "id": "a19",
+    "prompt": "When a skydiver opens a parachute, why does their fall slow down?",
+    "options": [
+      "Gravity turns off",
+      "The parachute creates huge upward air drag against gravity",
+      "The skydiver's mass disappears",
+      "Wind blows from underground"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "a20",
+    "prompt": "If your mass on Earth is 42 kg, what happens when you visit the Moon (where gravity is 1/6th of Earth's)?",
+    "options": [
+      "Your mass stays 42 kg, but your weight becomes 6 times lighter",
+      "Your mass becomes 7 kg and your weight stays the same",
+      "Both your mass and weight become zero",
+      "You weigh more on the Moon"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "a21",
+    "prompt": "What pulls on Earth's oceans every day to create high and low tides?",
+    "options": [
+      "Whales swimming",
+      "The Moon's (and Sun's) gravity",
+      "Earth's magnets",
+      "Lightning storms"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "a22",
+    "prompt": "In Einstein's trampoline model of space, what does a heavy star or planet do to the space around it?",
+    "options": [
+      "Bends/curves it like a heavy bowling ball on a trampoline",
+      "Freezes it into ice",
+      "Pushes all planets away",
+      "Makes it completely flat"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "a23",
+    "prompt": "What happens if something crosses the 'Event Horizon' of a black hole?",
+    "options": [
+      "It bounces right back out",
+      "Not even light can escape back out",
+      "It turns into a rainbow",
+      "It floats safely on top"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "a24",
+    "prompt": "Which process powers the Sun by smashing small hydrogen nuclei together to make helium?",
+    "options": ["Nuclear fission", "Nuclear fusion", "Melting", "Rusting"],
+    "correctIndex": 1
+  },
+  {
+    "id": "a25",
+    "prompt": "Which type of radiation is the strongest/most penetrating and needs thick lead or concrete to block?",
+    "options": ["Alpha particle", "Beta particle", "Gamma ray", "Sound wave"],
+    "correctIndex": 2
+  },
+  {
+    "id": "a26",
+    "prompt": "(Select ALL that apply) Which of the following are inside the center (nucleus) of an atom?",
+    "options": ["Protons", "Neutrons", "Electrons", "Planets"],
+    "correctIndices": [0, 1]
+  },
+  {
+    "id": "a27",
+    "prompt": "(Select ALL that apply) Which of the following are ways heat energy can travel from one place to another?",
+    "options": ["Conduction", "Convection", "Radiation", "Magnetism"],
+    "correctIndices": [0, 1, 2]
+  },
+  {
+    "id": "a28",
+    "prompt": "(Select ALL that apply) Which statements are true about Newton's Laws of Motion?",
+    "options": [
+      "An object at rest stays at rest unless a net force pushes or pulls it",
+      "Heavier objects need more force to get the same acceleration (F = ma)",
+      "For every action force, there is an equal and opposite reaction force",
+      "Objects always stop moving on their own even with zero friction"
+    ],
+    "correctIndices": [0, 1, 2]
+  },
+  {
+    "id": "a29",
+    "prompt": "(Select ALL that apply) Which statements are true about Alpha, Beta, and Gamma radiation?",
+    "options": [
+      "Alpha particles can be stopped by a simple sheet of paper",
+      "Beta particles are fast-moving electrons (or positrons)",
+      "Gamma rays are high-energy light/waves with no mass",
+      "Alpha particles pass easily through thick lead walls"
+    ],
+    "correctIndices": [0, 1, 2]
+  },
+  {
+    "id": "a30",
+    "prompt": "(Select ALL that apply) Which of these help keep a satellite orbiting smoothly around Earth?",
+    "options": [
+      "Earth's gravity pulling the satellite inward",
+      "The satellite's fast sideways speed",
+      "Airplanes pushing it from behind",
+      "The satellite's giant magnets"
+    ],
+    "correctIndices": [0, 1]
+  }
+]

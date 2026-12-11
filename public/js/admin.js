@@ -428,7 +428,9 @@ function renderLiveGrid() {
     const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
     const optionsHtml = (s.questionOptions || [])
       .map((opt, idx) => {
-        const isSelected = s.selectedIndex === idx;
+        const isSelected = Array.isArray(s.selectedIndex)
+          ? s.selectedIndex.includes(idx)
+          : s.selectedIndex === idx;
         return `
           <div style="display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:8px;border:1px solid ${isSelected ? '#2563eb' : '#e2e8f0'};background:${isSelected ? '#eff6ff' : '#ffffff'};font-size:12px;">
             <span style="width:20px;height:20px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;background:${isSelected ? '#2563eb' : '#f1f5f9'};color:${isSelected ? '#fff' : '#334155'};flex-shrink:0;">

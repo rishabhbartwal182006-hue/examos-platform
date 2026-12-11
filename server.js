@@ -67,6 +67,7 @@ function buildSanitizedQuestions(exam, questionOrder) {
       return {
         id: q.id,
         prompt: q.prompt,
+        multiSelect: Array.isArray(q.correctIndices) && q.correctIndices.length > 0,
         options: entry.optionOrder.map((idx) => q.options[idx])
       };
     })
@@ -200,7 +201,9 @@ app.post('/api/sessions/:id/answer', async (req, res) => {
   }
 
   const { questionId, selectedIndex } = req.body;
-  if (!questionId || typeof selectedIndex !== 'number') {
+  const validSingle = typeof selectedIndex === 'number';
+  const validMulti = Array.isArray(selectedIndex) && selectedIndex.every((x) => typeof x === 'number');
+  if (!questionId || (!validSingle && !validMulti)) {
     return res.status(400).json({ error: 'Invalid answer payload' });
   }
 
@@ -269,9 +272,19 @@ app.post('/api/sessions/:id/submit', async (req, res) => {
 
   let score = 0;
   for (const [qId, q] of byId.entries()) {
-    const displayedIdx = answers[qId];
+    const displayedAns = answers[qId];
     const optOrder = orderById.get(qId);
-    if (typeof displayedIdx === 'number' && optOrder && optOrder[displayedIdx] === q.correctIndex) {
+    if (!optOrder) continue;
+
+    if (Array.isArray(q.correctIndices) && q.correctIndices.length > 0) {
+      if (Array.isArray(displayedAns)) {
+        const chosenOrig = [...new Set(displayedAns.map((i) => optOrder[i]).filter((x) => x !== undefined))].sort((a, b) => a - b);
+        const expected = [...new Set(q.correctIndices)].sort((a, b) => a - b);
+        if (chosenOrig.length === expected.length && chosenOrig.every((v, idx) => v === expected[idx])) {
+          score += 1;
+        }
+      }
+    } else if (typeof displayedAns === 'number' && optOrder[displayedAns] === q.correctIndex) {
       score += 1;
     }
   }
@@ -339,12 +352,19 @@ app.post('/api/admin/exams', requireTeacher, async (req, res) => {
   }
 
   const normalizedCode = String(code).trim().toUpperCase();
-  const normalizedQuestions = questions.map((q, idx) => ({
-    id: q.id || `q${idx + 1}`,
-    prompt: String(q.prompt || '').trim(),
-    options: Array.isArray(q.options) ? q.options.map((o) => String(o)) : [],
-    correctIndex: Number(q.correctIndex ?? 0)
-  }));
+  const normalizedQuestions = questions.map((q, idx) => {
+    const item = {
+      id: q.id || `q${idx + 1}`,
+      prompt: String(q.prompt || '').trim(),
+      options: Array.isArray(q.options) ? q.options.map((o) => String(o)) : []
+    };
+    if (Array.isArray(q.correctIndices) && q.correctIndices.length > 0) {
+      item.correctIndices = q.correctIndices.map(Number);
+    } else {
+      item.correctIndex = Number(q.correctIndex ?? 0);
+    }
+    return item;
+  });
 
   if (id) {
     try {
@@ -438,10 +458,32 @@ app.get('/api/admin/sessions/:id/report', requireTeacher, async (req, res) => {
   const orderById = new Map(questionOrder.map((o) => [o.id, o.optionOrder]));
 
   const breakdown = rawQuestions.map((q, idx) => {
-    const displayedIdx = answers[q.id];
+    const displayedAns = answers[q.id];
     const optOrder = orderById.get(q.id);
+
+    if (Array.isArray(q.correctIndices) && q.correctIndices.length > 0) {
+      const chosenOrig = Array.isArray(displayedAns) && optOrder
+        ? [...new Set(displayedAns.map((i) => optOrder[i]).filter((x) => x !== undefined))].sort((a, b) => a - b)
+        : [];
+      const expected = [...new Set(q.correctIndices)].sort((a, b) => a - b);
+      const selectedOptionText =
+        chosenOrig.length > 0 ? chosenOrig.map((i) => q.options[i]).filter(Boolean).join(' | ') : null;
+      const correctOptionText = expected.map((i) => q.options[i]).filter(Boolean).join(' | ');
+      const isCorrect =
+        chosenOrig.length === expected.length && chosenOrig.every((v, i) => v === expected[i]);
+
+      return {
+        number: idx + 1,
+        id: q.id,
+        prompt: q.prompt,
+        selectedOptionText,
+        correctOptionText,
+        isCorrect
+      };
+    }
+
     const originalSelectedIdx =
-      typeof displayedIdx === 'number' && optOrder ? optOrder[displayedIdx] : null;
+      typeof displayedAns === 'number' && optOrder ? optOrder[displayedAns] : null;
     const selectedOptionText =
       originalSelectedIdx !== null && q.options[originalSelectedIdx] !== undefined
         ? q.options[originalSelectedIdx]
@@ -694,7 +736,7 @@ wss.on('connection', async (ws, req) => {
           if (Array.isArray(msg.questionOptions)) {
             current.questionOptions = msg.questionOptions.slice(0, 6).map((o) => String(o).slice(0, 200));
           }
-          if (msg.selectedIndex === null || typeof msg.selectedIndex === 'number') {
+          if (msg.selectedIndex === null || typeof msg.selectedIndex === 'number' || Array.isArray(msg.selectedIndex)) {
             current.selectedIndex = msg.selectedIndex;
           }
           if (typeof msg.remainingSeconds === 'number') current.remainingSeconds = msg.remainingSeconds;

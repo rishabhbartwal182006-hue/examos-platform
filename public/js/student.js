@@ -266,11 +266,16 @@ function connectLiveSocket() {
 function sendTelemetry(lastAction) {
   if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
   const q = state.questions[state.currentIndex];
-  const selected = q && typeof state.answers[q.id] === 'number' ? state.answers[q.id] : null;
+  const ans = q ? state.answers[q.id] : null;
+  const selected = ans !== undefined ? ans : null;
+  const answeredCount = state.questions.filter((item) => {
+    const a = state.answers[item.id];
+    return typeof a === 'number' || (Array.isArray(a) && a.length > 0);
+  }).length;
   const payload = {
     type: 'telemetry',
     currentQuestion: state.currentIndex + 1,
-    answeredCount: Object.keys(state.answers).length,
+    answeredCount,
     questionPrompt: q ? q.prompt : '',
     questionOptions: q ? q.options : [],
     selectedIndex: selected,
@@ -316,7 +321,7 @@ function renderQuestion() {
   const q = state.questions[state.currentIndex];
   if (!q) return;
 
-  $('q-counter').textContent = `Question ${state.currentIndex + 1} of ${state.questions.length}`;
+  $('q-counter').textContent = `Question ${state.currentIndex + 1} of ${state.questions.length}${q.multiSelect ? ' • Select Multiple' : ''}`;
   $('q-prompt').textContent = q.prompt;
   $('flag-btn').textContent = state.flagged.has(q.id) ? 'Unmark Review' : 'Mark for Review';
 
@@ -326,12 +331,15 @@ function renderQuestion() {
 
   q.options.forEach((optText, idx) => {
     const btn = document.createElement('button');
-    btn.className = `option-btn ${state.answers[q.id] === idx ? 'selected' : ''}`;
+    const isSelected = q.multiSelect
+      ? Array.isArray(state.answers[q.id]) && state.answers[q.id].includes(idx)
+      : state.answers[q.id] === idx;
+    btn.className = `option-btn ${isSelected ? 'selected' : ''}`;
     btn.innerHTML = `
       <span class="option-letter">${letters[idx] || idx + 1}</span>
       <span>${optText}</span>
     `;
-    btn.addEventListener('click', () => selectAnswer(q.id, idx));
+    btn.addEventListener('click', () => selectAnswer(q, idx));
     container.appendChild(btn);
   });
 
@@ -346,7 +354,8 @@ function renderPalette() {
   grid.innerHTML = '';
   state.questions.forEach((q, idx) => {
     const btn = document.createElement('button');
-    const isAnswered = typeof state.answers[q.id] === 'number';
+    const ans = state.answers[q.id];
+    const isAnswered = typeof ans === 'number' || (Array.isArray(ans) && ans.length > 0);
     const isFlagged = state.flagged.has(q.id);
     btn.className = 'palette-item';
     if (idx === state.currentIndex) btn.classList.add('active');
@@ -362,18 +371,34 @@ function renderPalette() {
   });
 }
 
-async function selectAnswer(questionId, selectedIndex) {
+async function selectAnswer(q, idx) {
   const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
-  state.answers[questionId] = selectedIndex;
-  renderQuestion();
-  renderPalette();
-  sendTelemetry(`Q${state.currentIndex + 1}: Selected Option ${letters[selectedIndex] || selectedIndex + 1}`);
+  let valueToSave;
+  if (q.multiSelect) {
+    const current = Array.isArray(state.answers[q.id]) ? [...state.answers[q.id]] : [];
+    const pos = current.indexOf(idx);
+    if (pos >= 0) current.splice(pos, 1);
+    else current.push(idx);
+    current.sort((a, b) => a - b);
+    state.answers[q.id] = current;
+    valueToSave = current;
+    const label = current.map((i) => letters[i] || i + 1).join(', ') || 'None';
+    renderQuestion();
+    renderPalette();
+    sendTelemetry(`Q${state.currentIndex + 1}: Selected [${label}]`);
+  } else {
+    state.answers[q.id] = idx;
+    valueToSave = idx;
+    renderQuestion();
+    renderPalette();
+    sendTelemetry(`Q${state.currentIndex + 1}: Selected Option ${letters[idx] || idx + 1}`);
+  }
 
   try {
     await fetch(`/api/sessions/${state.sessionId}/answer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ questionId, selectedIndex })
+      body: JSON.stringify({ questionId: q.id, selectedIndex: valueToSave })
     });
   } catch {
     // kept in memory & sent on submit
