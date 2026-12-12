@@ -75,6 +75,65 @@ function buildSanitizedQuestions(exam, questionOrder) {
     .filter(Boolean);
 }
 
+function round2(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function gradeQuestion(q, displayedAns, optOrder) {
+  if (!optOrder) {
+    return {
+      points: 0,
+      isCorrect: false,
+      isPartial: false,
+      selectedOptionText: null,
+      correctOptionText: Array.isArray(q.correctIndices)
+        ? q.correctIndices.map((i) => q.options[i]).filter(Boolean).join(' | ')
+        : (q.options[q.correctIndex] ?? '')
+    };
+  }
+
+  if (Array.isArray(q.correctIndices) && q.correctIndices.length > 0) {
+    const expected = [...new Set(q.correctIndices)].sort((a, b) => a - b);
+    const expectedSet = new Set(expected);
+    const chosenOrig = Array.isArray(displayedAns)
+      ? [...new Set(displayedAns.map((i) => optOrder[i]).filter((x) => x !== undefined))].sort((a, b) => a - b)
+      : [];
+
+    const selectedOptionText =
+      chosenOrig.length > 0 ? chosenOrig.map((i) => q.options[i]).filter(Boolean).join(' | ') : null;
+    const correctOptionText = expected.map((i) => q.options[i]).filter(Boolean).join(' | ');
+
+    const hasWrong = chosenOrig.some((idx) => !expectedSet.has(idx));
+    let points = 0;
+    if (!hasWrong && chosenOrig.length > 0) {
+      points = round2(chosenOrig.length / expected.length);
+    }
+    return {
+      points,
+      isCorrect: points === 1,
+      isPartial: points > 0 && points < 1,
+      selectedOptionText,
+      correctOptionText
+    };
+  }
+
+  const originalSelectedIdx = typeof displayedAns === 'number' ? optOrder[displayedAns] : null;
+  const selectedOptionText =
+    originalSelectedIdx !== null && q.options[originalSelectedIdx] !== undefined
+      ? q.options[originalSelectedIdx]
+      : null;
+  const correctOptionText = q.options[q.correctIndex] ?? '';
+  const isCorrect = originalSelectedIdx === q.correctIndex;
+
+  return {
+    points: isCorrect ? 1 : 0,
+    isCorrect,
+    isPartial: false,
+    selectedOptionText,
+    correctOptionText
+  };
+}
+
 app.get('/api/health', async (_req, res) => {
   try {
     await db.get('SELECT 1 AS ok');
@@ -276,38 +335,43 @@ app.post('/api/sessions/:id/submit', async (req, res) => {
   const byId = new Map(rawQuestions.map((q) => [q.id, q]));
   const orderById = new Map(questionOrder.map((o) => [o.id, o.optionOrder]));
 
-  let score = 0;
-  for (const [qId, q] of byId.entries()) {
-    const displayedAns = answers[qId];
-    const optOrder = orderById.get(qId);
-    if (!optOrder) continue;
+  let mainScore = 0;
+  let mainTotal = 0;
+  let bonusScore = 0;
+  let bonusTotal = 0;
+  let bonusAttempted = false;
 
-    if (Array.isArray(q.correctIndices) && q.correctIndices.length > 0) {
-      if (Array.isArray(displayedAns)) {
-        const chosenOrig = [...new Set(displayedAns.map((i) => optOrder[i]).filter((x) => x !== undefined))].sort((a, b) => a - b);
-        const expected = [...new Set(q.correctIndices)].sort((a, b) => a - b);
-        if (chosenOrig.length === expected.length && chosenOrig.every((v, idx) => v === expected[idx])) {
-          score += 1;
-        }
-      }
-    } else if (typeof displayedAns === 'number' && optOrder[displayedAns] === q.correctIndex) {
-      score += 1;
+  for (const [qId, q] of byId.entries()) {
+    const res = gradeQuestion(q, answers[qId], orderById.get(qId));
+    if (q.isBonus) {
+      bonusTotal += 1;
+      bonusScore = round2(bonusScore + res.points);
+      if (res.selectedOptionText !== null) bonusAttempted = true;
+    } else {
+      mainTotal += 1;
+      mainScore = round2(mainScore + res.points);
     }
   }
+
+  const overallScore = bonusAttempted ? round2(mainScore + bonusScore) : mainScore;
+  const overallTotal = bonusAttempted ? mainTotal + bonusTotal : (mainTotal || rawQuestions.length);
 
   const status = req.body.reason === 'auto_submit' ? 'auto_submitted' : 'submitted';
   await db.run(
     `UPDATE sessions
-     SET status = ?, submitted_at = CURRENT_TIMESTAMP, answers_json = ?, score = ?
+     SET status = ?, submitted_at = CURRENT_TIMESTAMP, answers_json = ?, score = ?, total = ?
      WHERE id = ?`,
-    [status, JSON.stringify(answers), score, session.id]
+    [status, JSON.stringify(answers), overallScore, overallTotal, session.id]
   );
 
-  const mainCount = rawQuestions.filter((q) => !q.isBonus).length || rawQuestions.length;
   res.json({
     status,
-    score,
-    total: mainCount,
+    score: overallScore,
+    total: overallTotal,
+    mainScore,
+    mainTotal,
+    bonusScore,
+    bonusTotal,
     strikeCount: session.strike_count
   });
 });
@@ -465,51 +529,37 @@ app.get('/api/admin/sessions/:id/report', requireTeacher, async (req, res) => {
   const answers = JSON.parse(session.answers_json || '{}');
   const orderById = new Map(questionOrder.map((o) => [o.id, o.optionOrder]));
 
+  let mainScore = 0;
+  let mainTotal = 0;
+  let bonusScore = 0;
+  let bonusTotal = 0;
+  let bonusAttempted = false;
+
   const breakdown = rawQuestions.map((q, idx) => {
-    const displayedAns = answers[q.id];
-    const optOrder = orderById.get(q.id);
-
-    if (Array.isArray(q.correctIndices) && q.correctIndices.length > 0) {
-      const chosenOrig = Array.isArray(displayedAns) && optOrder
-        ? [...new Set(displayedAns.map((i) => optOrder[i]).filter((x) => x !== undefined))].sort((a, b) => a - b)
-        : [];
-      const expected = [...new Set(q.correctIndices)].sort((a, b) => a - b);
-      const selectedOptionText =
-        chosenOrig.length > 0 ? chosenOrig.map((i) => q.options[i]).filter(Boolean).join(' | ') : null;
-      const correctOptionText = expected.map((i) => q.options[i]).filter(Boolean).join(' | ');
-      const isCorrect =
-        chosenOrig.length === expected.length && chosenOrig.every((v, i) => v === expected[i]);
-
-      return {
-        number: idx + 1,
-        id: q.id,
-        isBonus: Boolean(q.isBonus),
-        prompt: q.prompt,
-        selectedOptionText,
-        correctOptionText,
-        isCorrect
-      };
+    const graded = gradeQuestion(q, answers[q.id], orderById.get(q.id));
+    if (q.isBonus) {
+      bonusTotal += 1;
+      bonusScore = round2(bonusScore + graded.points);
+      if (graded.selectedOptionText !== null) bonusAttempted = true;
+    } else {
+      mainTotal += 1;
+      mainScore = round2(mainScore + graded.points);
     }
-
-    const originalSelectedIdx =
-      typeof displayedAns === 'number' && optOrder ? optOrder[displayedAns] : null;
-    const selectedOptionText =
-      originalSelectedIdx !== null && q.options[originalSelectedIdx] !== undefined
-        ? q.options[originalSelectedIdx]
-        : null;
-    const correctOptionText = q.options[q.correctIndex] ?? '';
-    const isCorrect = originalSelectedIdx === q.correctIndex;
-
     return {
       number: idx + 1,
       id: q.id,
       isBonus: Boolean(q.isBonus),
       prompt: q.prompt,
-      selectedOptionText,
-      correctOptionText,
-      isCorrect
+      selectedOptionText: graded.selectedOptionText,
+      correctOptionText: graded.correctOptionText,
+      isCorrect: graded.isCorrect,
+      isPartial: graded.isPartial,
+      points: graded.points
     };
   });
+
+  const overallScore = bonusAttempted ? round2(mainScore + bonusScore) : mainScore;
+  const overallTotal = bonusAttempted ? mainTotal + bonusTotal : (mainTotal || session.total);
 
   const violations = await db.query(
     'SELECT type, severity, detail, timestamp FROM violations WHERE session_id = ? ORDER BY id ASC',
@@ -527,8 +577,13 @@ app.get('/api/admin/sessions/:id/report', requireTeacher, async (req, res) => {
       studentId: session.student_id,
       studentName: session.student_name,
       status: session.status,
-      score: session.score,
-      total: session.total,
+      score: overallScore,
+      total: overallTotal,
+      mainScore,
+      mainTotal,
+      bonusScore,
+      bonusTotal,
+      bonusAttempted,
       strikeCount: session.strike_count,
       startedAt: session.started_at,
       submittedAt: session.submitted_at

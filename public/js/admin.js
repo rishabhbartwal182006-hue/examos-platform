@@ -238,10 +238,16 @@ async function downloadStudentPdf(sessionId) {
   doc.text(`Proctoring Strikes: ${s.strikeCount} / ${report.exam.maxStrikes}`, margin + 14, y + 54);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
+  doc.setFontSize(14);
   doc.setTextColor(37, 99, 235);
   const scoreText = s.score !== null ? `${s.score} / ${s.total} (${pct}%)` : 'Pending';
-  doc.text(scoreText, pageW - margin - 14, y + 36, { align: 'right' });
+  doc.text(scoreText, pageW - margin - 14, y + (s.bonusAttempted ? 28 : 36), { align: 'right' });
+  if (s.bonusAttempted) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text(`Main: ${s.mainScore}/${s.mainTotal}  |  Bonus: ${s.bonusScore}/${s.bonusTotal}`, pageW - margin - 14, y + 48, { align: 'right' });
+  }
   y += 84;
 
   // Question Breakdown
@@ -288,6 +294,8 @@ async function downloadStudentPdf(sessionId) {
     doc.setFillColor(255, 255, 255);
     if (isSkippedBonus) {
       doc.setDrawColor(203, 213, 225);
+    } else if (item.isPartial) {
+      doc.setDrawColor(251, 191, 36);
     } else {
       doc.setDrawColor(item.isCorrect ? 134 : 252, item.isCorrect ? 239 : 165, item.isCorrect ? 172 : 165);
     }
@@ -306,6 +314,8 @@ async function downloadStudentPdf(sessionId) {
       doc.setTextColor(100, 116, 139);
     } else if (item.isCorrect) {
       doc.setTextColor(22, 163, 74);
+    } else if (item.isPartial) {
+      doc.setTextColor(217, 119, 6);
     } else {
       doc.setTextColor(220, 38, 38);
     }
@@ -320,6 +330,9 @@ async function downloadStudentPdf(sessionId) {
     if (isSkippedBonus) {
       doc.setTextColor(100, 116, 139);
       doc.text('BONUS SKIPPED', pageW - margin - 12, y + 16, { align: 'right' });
+    } else if (item.isPartial) {
+      doc.setTextColor(217, 119, 6);
+      doc.text(`PARTIAL (+${item.points})`, pageW - margin - 12, y + 16, { align: 'right' });
     } else {
       doc.setTextColor(item.isCorrect ? 22 : 220, item.isCorrect ? 163 : 38, item.isCorrect ? 74 : 38);
       doc.text(item.isCorrect ? 'CORRECT' : (item.selectedOptionText ? 'INCORRECT' : 'UNANSWERED'), pageW - margin - 12, y + 16, { align: 'right' });

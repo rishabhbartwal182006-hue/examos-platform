@@ -50,11 +50,13 @@ async function init() {
         status TEXT NOT NULL DEFAULT 'in_progress',
         question_order_json TEXT NOT NULL,
         answers_json TEXT NOT NULL DEFAULT '{}',
-        score INTEGER,
+        score DOUBLE PRECISION,
         total INTEGER NOT NULL,
         strike_count INTEGER NOT NULL DEFAULT 0,
         user_agent TEXT
       );
+
+      ALTER TABLE sessions ALTER COLUMN score TYPE DOUBLE PRECISION;
 
       CREATE TABLE IF NOT EXISTS violations (
         id SERIAL PRIMARY KEY,
@@ -101,11 +103,13 @@ async function init() {
         status TEXT NOT NULL DEFAULT 'in_progress',
         question_order_json TEXT NOT NULL,
         answers_json TEXT NOT NULL DEFAULT '{}',
-        score INTEGER,
+        score DOUBLE PRECISION,
         total INTEGER NOT NULL,
         strike_count INTEGER NOT NULL DEFAULT 0,
         user_agent TEXT
       );
+
+      ALTER TABLE sessions ALTER COLUMN score TYPE DOUBLE PRECISION;
 
       CREATE TABLE IF NOT EXISTS violations (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
